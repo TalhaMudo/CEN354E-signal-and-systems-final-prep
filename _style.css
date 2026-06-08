@@ -1,0 +1,22 @@
+body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;max-width:860px;margin:34px auto;padding:0 24px;color:#1a1a1a;line-height:1.62;font-size:16.5px}
+h1{font-size:1.85em;border-bottom:3px solid #2b6cb0;padding-bottom:8px}
+h2{color:#2b6cb0;margin-top:1.9em;border-bottom:1px solid #e2e8f0;padding-bottom:4px}
+h3{color:#1a4971;margin-top:1.5em}
+a{color:#2b6cb0}
+code{background:#eef2f7;padding:1px 5px;border-radius:4px;font-size:.92em}
+.nav{font-size:.92em;margin-bottom:18px}
+.recipe{background:#eaf5ea;border-left:5px solid #2f9e44;border-radius:6px;padding:12px 18px;margin:18px 0}
+.recipe h3,.recipe h4{margin-top:.3em;color:#2b7a2b}
+.trap{background:#fdecea;border-left:5px solid #c0392b;border-radius:6px;padding:12px 18px;margin:18px 0}
+.trap h4{margin-top:.3em;color:#b03a2e}
+.key{background:#eef4fb;border-left:5px solid #2b6cb0;border-radius:6px;padding:12px 18px;margin:18px 0}
+.example{background:#fffaf0;border:1px solid #f0d9a8;border-radius:6px;padding:12px 18px;margin:18px 0}
+.example h4{margin-top:.3em;color:#9c6f19}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:.97em}
+th,td{border:1px solid #cbd5e0;padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#2b6cb0;color:#fff}
+tr:nth-child(even){background:#f7fafc}
+.small{color:#666;font-size:.92em}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+.tocbox{border:1px solid #d8dee9;border-radius:8px;padding:8px 20px;background:#fafcff;margin:16px 0}

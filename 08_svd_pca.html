@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guide 8 — SVD & PCA</title>
+<link rel="stylesheet" href="_style.css">
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['$$','$$']]}};</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.min.js"></script>
+</head><body>
+<div class="nav"><a href="00_index.html">← Index</a></div>
+<h1>Guide 8 — SVD &amp; PCA (Week 12)</h1>
+<p class="small">Week 12 is a linear-algebra crossover topic (labelled MAT 281E) on Singular Value Decomposition and Principal Component Analysis, used for data/image compression and dimensionality reduction. It did <b>not</b> appear in the warm-up deck or the sample finals, so it is <i>lower</i> probability for this exam — but you asked to skip nothing, so here it is at a solid conceptual + computational level.</p>
+
+<div class="tocbox"><b>Contents</b>
+<ol>
+<li><a href="#why">The big idea: find the directions that matter</a></li>
+<li><a href="#svd">Singular Value Decomposition (SVD)</a></li>
+<li><a href="#pca">Principal Component Analysis (PCA)</a></li>
+<li><a href="#recipe">PCA solving recipe</a></li>
+<li><a href="#compress">Low-rank compression (the payoff)</a></li>
+<li><a href="#fail">When PCA fails &amp; exam-style questions</a></li>
+</ol>
+</div>
+
+<h2 id="why">1. The big idea</h2>
+<p>You have data — points in many dimensions (pixels of an image, features of samples). Often the data really only "lives" along a few directions; the rest is redundancy or noise. <b>SVD and PCA find those few important directions</b>, so you can describe the data with far fewer numbers (compression) or visualise it in 2D (dimensionality reduction).</p>
+<div class="key"><b>One-sentence intuition:</b> PCA rotates your coordinate axes to point along the directions in which the data <b>varies the most</b>. The first new axis (first principal component) captures the most spread; the second captures the next most (perpendicular to the first); and so on. Keep the top few axes, drop the rest → you've compressed the data with minimal loss.</div>
+
+<h2 id="svd">2. Singular Value Decomposition</h2>
+<p>Any \(m\times n\) matrix \(A\) (think: a data matrix, or an image) factors as</p>
+$$A = U\,\Sigma\,V^{T},$$
+<p>where:</p>
+<ul>
+<li>\(U\) (\(m\times m\)) — columns are the <b>left singular vectors</b> (orthonormal output directions),</li>
+<li>\(\Sigma\) (\(m\times n\)) — <b>diagonal</b>, with the <b>singular values</b> \(\sigma_1\ge\sigma_2\ge\dots\ge0\) on the diagonal (how important each direction is),</li>
+<li>\(V^{T}\) (\(n\times n\)) — rows are the <b>right singular vectors</b> (orthonormal input directions).</li>
+</ul>
+<p>Equivalently, \(A\) is a weighted sum of simple rank-1 pieces:</p>
+$$A=\sum_{i} \sigma_i\, u_i\, v_i^{T}.$$
+<p>The big \(\sigma_i\) terms carry most of the matrix; the tiny ones are nearly negligible. <b>Connection to eigenvalues:</b> the singular values are the square roots of the eigenvalues of \(A^TA\), and the right singular vectors \(v_i\) are the eigenvectors of \(A^TA\).</p>
+
+<h2 id="pca">3. Principal Component Analysis</h2>
+<p>PCA is SVD applied to <b>mean-centered data</b> to find the directions of maximum variance.</p>
+<ul>
+<li><b>Center the data:</b> subtract the mean so the cloud is centered at the origin.</li>
+<li><b>Covariance matrix:</b> \(C=\frac{1}{N-1}X^TX\) (for centered data \(X\)). It measures how features vary together.</li>
+<li><b>Principal components = eigenvectors of \(C\):</b> each eigenvector is a direction; its <b>eigenvalue</b> is the amount of variance along that direction.</li>
+<li>Order them by eigenvalue, largest first. The 1st principal component is the direction of greatest spread; the 2nd is perpendicular and the next-greatest; etc.</li>
+</ul>
+<div class="key"><b>PCA = perpendicular least squares.</b> Ordinary least-squares fits a line minimizing <b>vertical</b> distances; PCA's first component minimizes the <b>perpendicular</b> distances to the line. That's why it captures the true axis of the data cloud, not a y-vs-x relationship.</div>
+
+<h2 id="recipe">4. PCA solving recipe</h2>
+<div class="recipe"><h4>Steps (what an exam would ask you to do)</h4>
+<ol>
+<li><b>Center:</b> compute the mean of the data, subtract it from every point → \(X\).</li>
+<li><b>Covariance:</b> form \(C=\frac1{N-1}X^TX\) (a small symmetric matrix — \(2\times2\) for 2D data).</li>
+<li><b>Eigen-decompose \(C\):</b> find eigenvalues \(\lambda_1\ge\lambda_2\ge\dots\) and their eigenvectors. (For a \(2\times2\), solve \(\det(C-\lambda I)=0\).)</li>
+<li><b>Principal components</b> = the eigenvectors, ordered by eigenvalue. \(\lambda_i\) = variance captured by component \(i\).</li>
+<li><b>Project / reduce:</b> to drop to \(k\) dimensions, keep the top \(k\) eigenvectors and project the data onto them. <b>Variance explained</b> by keeping \(k\) of them \(=\dfrac{\lambda_1+\dots+\lambda_k}{\lambda_1+\dots+\lambda_n}\).</li>
+</ol>
+</div>
+<div class="example"><h4>Worked method (2D)</h4>
+<p>Suppose centered data gives covariance \(C=\begin{pmatrix}4 & 1\\ 1 & 2\end{pmatrix}\). Eigenvalues from \(\det(C-\lambda I)=0\): \((4-\lambda)(2-\lambda)-1=0\Rightarrow \lambda^2-6\lambda+7=0\Rightarrow \lambda=3\pm\sqrt2\). So \(\lambda_1\approx4.41\), \(\lambda_2\approx1.59\). The 1st principal component is the eigenvector for \(\lambda_1\) (the direction of most spread). Variance explained by keeping just PC1: \(\frac{4.41}{4.41+1.59}=\frac{4.41}{6}\approx74\%\).</p>
+</div>
+
+<h2 id="compress">5. Low-rank compression (the payoff)</h2>
+<p>Keep only the top \(k\) singular values/components and throw the rest away:</p>
+$$A \approx A_k=\sum_{i=1}^{k}\sigma_i u_i v_i^{T}.$$
+<p>This is the <b>best possible rank-\(k\) approximation</b> of \(A\) (smallest error). For an image, keeping a handful of the largest singular values reproduces a recognizable picture using a fraction of the storage — that's <b>SVD image compression</b> (the lecturer's demo: an image gradually rebuilt as you add more singular values). The same idea in PCA = describing each data point by just its top few principal-component coordinates.</p>
+
+<h2 id="fail">6. When PCA fails &amp; likely exam questions</h2>
+<p><b>Where PCA struggles</b> (from the slides): when the important structure is <b>not</b> along directions of greatest variance — e.g. data on a curved manifold (a spiral), or where the meaningful axis has small variance but high importance, or non-Gaussian / nonlinear relationships. PCA only finds <b>linear</b>, variance-aligned directions.</p>
+<div class="key"><b>Likely question types</b> (if it appears at all):
+<ul>
+<li>"Given this \(2\times2\) covariance matrix, find the principal components and the variance explained." → eigen-decompose (the worked method above).</li>
+<li>"Write the SVD form / rank-1 expansion of \(A\)." → \(A=\sum\sigma_i u_i v_i^T\).</li>
+<li>"How much variance is kept if we use \(k\) components?" → ratio of eigenvalue sums.</li>
+<li>Conceptual: "Why is PCA perpendicular least squares?" / "When does PCA fail?"</li>
+</ul></div>
+<p class="small">Bottom line: understand the recipe (center → covariance → eigenvectors → project), the SVD factorization \(A=U\Sigma V^T\), and the compression idea. Given it's absent from the warm-up and sample finals, prioritise Guides 2–5 first; treat this as insurance.</p>
+
+<div class="nav" style="margin-top:30px"><a href="00_index.html">← Index</a></div>
+</body></html>

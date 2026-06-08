@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Master Cheat Sheet — CEN 354E</title>
+<link rel="stylesheet" href="_style.css">
+<style>
+ h2{margin-top:1.3em}
+ table{font-size:.9em}
+ th,td{padding:5px 8px}
+ .cols{column-count:1}
+ @media print{body{font-size:12px;margin:0;max-width:none}.nav{display:none}}
+</style>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['$$','$$']]}};</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.min.js"></script>
+</head><body>
+<div class="nav"><a href="00_index.html">← Index</a> &nbsp;|&nbsp; <a href="05_laplace_z_transform.html">← Guide 5</a></div>
+<h1>Master Cheat Sheet</h1>
+<p class="small">Everything in one place. Print it (Ctrl/Cmd-P). This is recall fuel, not a substitute for the guides.</p>
+
+<h2>Definitions</h2>
+<table>
+<tr><th></th><th>Analysis</th><th>Synthesis (inverse)</th></tr>
+<tr><td>Fourier series</td><td>\(a_k=\frac1{T_0}\int_{T_0}x(t)e^{-jk\omega_0 t}dt\)</td><td>\(x(t)=\sum_k a_k e^{jk\omega_0 t}\)</td></tr>
+<tr><td>Fourier transform</td><td>\(X(\omega)=\int x(t)e^{-j\omega t}dt\)</td><td>\(x(t)=\frac1{2\pi}\int X(\omega)e^{j\omega t}d\omega\)</td></tr>
+<tr><td>DTFT</td><td>\(X(\Omega)=\sum_n x[n]e^{-j\Omega n}\)</td><td>\(x[n]=\frac1{2\pi}\int_{2\pi}X(\Omega)e^{j\Omega n}d\Omega\)</td></tr>
+<tr><td>DFT</td><td>\(X[k]=\sum_{n=0}^{N-1}x[n]e^{-j\frac{2\pi}{N}kn}\)</td><td>\(x[n]=\frac1N\sum_k X[k]e^{j\frac{2\pi}{N}kn}\)</td></tr>
+<tr><td>Laplace</td><td>\(X(s)=\int x(t)e^{-st}dt\)</td><td>(table + ROC)</td></tr>
+<tr><td>Z</td><td>\(X(z)=\sum_n x[n]z^{-n}\)</td><td>(table + ROC)</td></tr>
+</table>
+
+<h2>FT properties</h2>
+<table>
+<tr><th>Time</th><th>Frequency</th></tr>
+<tr><td>\(x(t-t_0)\)</td><td>\(e^{-j\omega t_0}X(\omega)\)</td></tr>
+<tr><td>\(x(t)e^{j\omega_0 t}\)</td><td>\(X(\omega-\omega_0)\)</td></tr>
+<tr><td>\(x(t)\cos\omega_0 t\)</td><td>\(\frac12X(\omega-\omega_0)+\frac12X(\omega+\omega_0)\)</td></tr>
+<tr><td>\(x(at)\)</td><td>\(\frac1{|a|}X(\omega/a)\)</td></tr>
+<tr><td>\(X(t)\) (duality)</td><td>\(2\pi x(-\omega)\)</td></tr>
+<tr><td>\(\frac{d^n x}{dt^n}\)</td><td>\((j\omega)^n X(\omega)\)</td></tr>
+<tr><td>\(x*h\)</td><td>\(X\,H\)</td></tr>
+<tr><td>\(x\,w\)</td><td>\(\frac1{2\pi}X*W\)</td></tr>
+</table>
+
+<h2>FT pairs</h2>
+<table>
+<tr><td>\(\delta(t)\)</td><td>\(1\)</td><td>\(1\)</td><td>\(2\pi\delta(\omega)\)</td></tr>
+<tr><td>\(e^{-at}u(t)\)</td><td>\(\frac1{a+j\omega}\)</td><td>\(te^{-at}u(t)\)</td><td>\(\frac1{(a+j\omega)^2}\)</td></tr>
+<tr><td>\(e^{-a|t|}\)</td><td>\(\frac{2a}{a^2+\omega^2}\)</td><td>\(e^{j\omega_0 t}\)</td><td>\(2\pi\delta(\omega-\omega_0)\)</td></tr>
+<tr><td>\(\cos\omega_0 t\)</td><td>\(\pi[\delta(\omega-\omega_0)+\delta(\omega+\omega_0)]\)</td><td>\(\sin\omega_0 t\)</td><td>\(\frac{\pi}{j}[\delta(\omega-\omega_0)-\delta(\omega+\omega_0)]\)</td></tr>
+<tr><td>rect width \(\tau\)</td><td>\(\tau\,\mathrm{sinc}(\omega\tau/2)\)</td><td>\(\alpha^n u[n]\) (DTFT)</td><td>\(\frac1{1-\alpha e^{-j\Omega}}\)</td></tr>
+</table>
+
+<h2>Diff-eq pipeline</h2>
+<div class="key">
+<b>CT:</b> \(\frac{d^n}{dt^n}\!\to(j\omega)^n\) (or \(s^n\)) ⇒ solve \(H=\frac{Y}{X}\) ⇒ factor denominator ⇒ partial fractions ⇒ invert each \(\frac{A}{a+j\omega}\to Ae^{-at}u(t)\) (repeated pole \(\frac{1}{(a+j\omega)^2}\to te^{-at}u(t)\)).<br>
+<b>DT:</b> \(x[n-k]\to z^{-k}X\) ⇒ \(H(z)=\frac{N(z^{-1})}{D(z^{-1})}\) ⇒ poles=roots of \(D\), zeros=roots of \(N\) ⇒ partial fractions ⇒ invert \(\frac{A}{1-pz^{-1}}\to Ap^n u[n]\) (right-sided) or \(-Ap^n u[-n-1]\) (left-sided).
+</div>
+
+<h2>Z / Laplace pairs &amp; ROC</h2>
+<table>
+<tr><th>\(x[n]\)</th><th>\(X(z)\)</th><th>ROC</th></tr>
+<tr><td>\(\alpha^n u[n]\)</td><td>\(\frac1{1-\alpha z^{-1}}\)</td><td>\(|z|>|\alpha|\)</td></tr>
+<tr><td>\(-\alpha^n u[-n-1]\)</td><td>\(\frac1{1-\alpha z^{-1}}\)</td><td>\(|z|<|\alpha|\)</td></tr>
+<tr><td>\(\delta[n-n_0]\)</td><td>\(z^{-n_0}\)</td><td>all (≠0/∞)</td></tr>
+<tr><td>\(e^{-at}u(t)\)</td><td>\(\frac1{s+a}\)</td><td>\(\mathrm{Re}\{s\}>-a\)</td></tr>
+<tr><td>\(-e^{-at}u(-t)\)</td><td>\(\frac1{s+a}\)</td><td>\(\mathrm{Re}\{s\}<-a\)</td></tr>
+</table>
+
+<h2>ROC / stability / causality rules</h2>
+<div class="recipe">
+<ul>
+<li>ROC is a ring (Z) / vertical strip (s); <b>never contains a pole</b>.</li>
+<li>Right-sided/causal ⇒ <b>outside outermost pole</b> \(|z|>p_{\max}\). Left-sided ⇒ inside innermost \(|z|<p_{\min}\). Two-sided ⇒ ring between.</li>
+<li><b>Stable ⇔ ROC contains the unit circle</b> (\(|z|=1\)); Laplace: contains \(j\omega\)-axis.</li>
+<li><b>Causal &amp; stable ⇔ all poles inside unit circle</b> (\(|p|<1\)); Laplace: all poles in LHP (\(\mathrm{Re}\{p\}<0\)).</li>
+<li>Range of \(K\) for stability: write poles as function of \(K\), impose \(|p|<1\).</li>
+<li>\(Y=HX\); \(\mathrm{ROC}_Y=\mathrm{ROC}_H\cap\mathrm{ROC}_X\); invert each term per that ROC.</li>
+</ul>
+</div>
+
+<h2>Sampling &amp; modulation</h2>
+<div class="key">
+\(X_p(\omega)=\frac1T\sum_k X(\omega-k\omega_s)\), \(\;\omega_s=\frac{2\pi}{T}\) — copies of \(X\), \(\frac1T\)-scaled, spaced \(\omega_s\).<br>
+<b>Nyquist:</b> \(\omega_s>2\omega_B\); Nyquist rate \(=2\omega_B\); \(T_{\max}=\pi/\omega_B\).<br>
+Rate after op: \(x(2t)\)→\(4B\); \(x(t/3)\)→\(\frac{2B}{3}\); \(x^2(t)\)→\(4B\) (bandwidth doubles via \(X*X\)).<br>
+<b>Cosine multiply:</b> two \(\frac12\)-copies at \(\pm\omega_c\). <b>\(e^{j\omega_0 t}\) multiply:</b> one full copy shifted to \(\omega_0\).<br>
+Reconstruct: ideal LPF, cutoff in \((\omega_B,\ \omega_s-\omega_B)\), gain \(T\). Demod: re-multiply by carrier, then LPF.<br>
+Amplitude bookkeeping: multiply all \(\frac1T\), \(\frac12\), and filter-gain factors for "value at \(\omega=0\)/value of \(A\)."
+</div>
+
+<h2>Filters</h2>
+<table>
+<tr><th>Gain at \(\Omega=0\) (sum of taps)</th><th>Gain at \(\Omega=\pi\) (alt-sign sum)</th><th>Type</th></tr>
+<tr><td>high</td><td>low</td><td>lowpass (averaging)</td></tr>
+<tr><td>low</td><td>high</td><td>highpass (differencing)</td></tr>
+<tr><td>low</td><td>low (peak mid)</td><td>bandpass</td></tr>
+<tr><td>high</td><td>high (dip mid)</td><td>bandstop/notch</td></tr>
+<tr><td colspan="2">\(|H|\) flat for all \(\Omega\)</td><td>allpass</td></tr>
+</table>
+<div class="recipe">FIR (no \(y[n-k]\) feedback) ⇒ finite \(h\), can have linear phase if taps symmetric. IIR (has feedback) ⇒ infinite decaying \(h\), curved phase.<br>
+\(h[n]\to H(\Omega)\): write DTFT sum, factor out center delay \(e^{-j\Omega M/2}\), collapse via \(2\cos,\,2j\sin\). Magnitude = |real core|; phase = delay slope + \(\pi\) jump where core &lt; 0.</div>
+
+<h2>System properties &amp; misc</h2>
+<div class="key">
+<b>Linear</b>: superposition (kills +const, \(x^2\), products). <b>TI</b>: shift-in→shift-out (kills explicit \(n/t\) factors, non-shifting added terms). <b>Causal</b>: no future inputs. <b>Memoryless</b>: only \(x[n]\). <b>BIBO stable</b>: \(\sum|h[n]|<\infty\) / \(\int|h(t)|dt<\infty\).<br>
+<b>Convolution</b>: \(y=x*h\); DT length \(=M+N-1\); commutative/associative(cascade)/distributive(parallel); \(x*\delta=x\).<br>
+<b>Eigenfunction</b>: \(e^{j\omega t}\!\to H(j\omega)e^{j\omega t}\); sinusoid out \(=|H(\Omega_0)|\cos(\Omega_0 n+\angle H(\Omega_0))\).<br>
+<b>Sifting</b>: \(\int x(t)\delta(t-t_0)dt=x(t_0)\).
+</div>
+
+<div class="nav" style="margin-top:30px"><a href="00_index.html">← Index</a></div>
+</body></html>

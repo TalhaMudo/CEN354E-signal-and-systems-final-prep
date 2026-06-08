@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guide 4 — Sampling, Aliasing & Modulation</title>
+<link rel="stylesheet" href="_style.css">
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['$$','$$']]}};</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.min.js"></script>
+</head><body>
+<div class="nav"><a href="00_index.html">← Index</a> &nbsp;|&nbsp; <a href="03_frequency_response_filters.html">← Guide 3</a> &nbsp;|&nbsp; <a href="05_laplace_z_transform.html">Next: Laplace &amp; Z →</a></div>
+<h1>Guide 4 — Sampling, Aliasing &amp; Modulation</h1>
+<p class="small">Week 10. The sample final has three heavy problems here, all "sketch the spectrum and label every frequency &amp; amplitude." Written to teach: every rule has a "why it works" box. Master one idea — <b>sampling copies the spectrum</b> — and the rest is bookkeeping.</p>
+
+<div class="tocbox"><b>Contents</b>
+<ol>
+<li><a href="#why">The one big idea (and why it's true)</a></li>
+<li><a href="#impulse">Impulse-train sampling, derived</a></li>
+<li><a href="#theorem">The Sampling Theorem &amp; Nyquist rate</a></li>
+<li><a href="#alias">Aliasing — what goes wrong &amp; why</a></li>
+<li><a href="#recon">Reconstruction</a></li>
+<li><a href="#mod">Amplitude modulation &amp; downconversion</a></li>
+<li><a href="#sketch">Master skill: sketch a spectrum step by step</a></li>
+<li><a href="#exam">Exam playbook</a></li>
+</ol>
+</div>
+
+<h2 id="why">1. The one big idea</h2>
+<div class="key"><b>Sampling in time creates evenly-spaced copies of the spectrum in frequency.</b> Sample \(x(t)\) every \(T\) seconds and the spectrum becomes the original \(X(\omega)\) <b>repeated</b> at every multiple of \(\omega_s=\frac{2\pi}{T}\), each scaled by \(\frac1T\). If the copies don't overlap, you can recover \(x\). If they do, that's <b>aliasing</b> and information is lost forever. Every problem in this topic is just "where do the copies sit, how tall are they, do they collide?"</div>
+<p style="text-align:center"><img src="sampling_copies.png" alt="sampling creates copies of the spectrum" style="max-width:100%;border:1px solid #ccc;border-radius:6px"></p>
+
+<h2 id="impulse">2. Impulse-train sampling, derived</h2>
+<p>Model "sampling" as multiplying \(x(t)\) by an impulse train \(p(t)=\sum_n\delta(t-nT)\) (a spike at each sample instant):</p>
+$$x_p(t)=x(t)\,p(t)=\sum_n x(nT)\,\delta(t-nT).$$
+<div class="key"><b>Why copies appear (the derivation, slowly).</b> Two facts combine: (1) the impulse train's transform is <i>another</i> impulse train, \(P(\omega)=\frac{2\pi}{T}\sum_k\delta(\omega-k\omega_s)\) — spikes spaced \(\omega_s\) apart in frequency. (2) Multiplying in time = convolving in frequency (with the \(\frac1{2\pi}\), from Guide 2). Now, <b>convolving \(X(\omega)\) with a single impulse at \(k\omega_s\) just copies \(X\) over to that location</b> (that's the sifting property again). So convolving with the whole train places a copy of \(X\) at every \(k\omega_s\):</div>
+$$X_p(\omega)=\frac1{2\pi}X(\omega)*P(\omega)=\frac1T\sum_{k=-\infty}^{\infty} X(\omega-k\omega_s),\qquad \omega_s=\frac{2\pi}{T}.$$
+<p>Memorize this boxed result — it's the engine of the whole guide. Each \(X(\omega-k\omega_s)\) is a shifted copy; the \(\frac1T\) scales their height.</p>
+
+<h2 id="theorem">3. The Sampling Theorem &amp; Nyquist rate</h2>
+<p>Let \(x(t)\) be <b>bandlimited</b> to \(|\omega|<\omega_B\) (highest frequency \(\omega_B\)). The copies are spaced \(\omega_s\) and each spans \(\pm\omega_B\).</p>
+<div class="key"><b>Why the Nyquist condition is \(\omega_s>2\omega_B\).</b> A copy centered at \(0\) reaches up to \(+\omega_B\). The next copy, centered at \(\omega_s\), reaches down to \(\omega_s-\omega_B\). They <b>don't overlap</b> exactly when the next copy's left edge sits above this copy's right edge: \(\omega_s-\omega_B>\omega_B\), i.e. \(\omega_s>2\omega_B\). That's literally "the spacing must exceed the total width \(2\omega_B\)."</div>
+$$\boxed{\;\omega_s>2\omega_B\;}\quad,\qquad \omega_{s,\min}=2\omega_B\ (\text{Nyquist rate}),\qquad T_{\max}=\frac{2\pi}{2\omega_B}=\frac{\pi}{\omega_B}.$$
+<div class="recipe"><h4>Solving recipe — min rate after an operation</h4>
+<p>Given \(x(t)\) needs min rate \(\omega_s\) (so bandwidth \(B=\omega_s/2\)), find the min rate for a modified signal: <b>find the new bandwidth, then double it.</b></p>
+<ul>
+<li>\(x(2t)\): time-compress by 2 → spectrum <b>stretches</b> by 2 → bandwidth \(2B\) → rate \(4B\). <span class="small">(Why: faster in time = wider in frequency, scaling property.)</span></li>
+<li>\(x(t/3)\): time-stretch by 3 → spectrum <b>compresses</b> → bandwidth \(B/3\) → rate \(\tfrac{2B}{3}\).</li>
+<li>\(x^2(t)\): \(=x\cdot x\) → spectrum is \(X*X\) → width <b>doubles</b> to \(2B\) → rate \(4B\). <span class="small">(Why: convolving two width-\(B\) spectra gives width \(2B\).)</span></li>
+</ul>
+</div>
+<div class="trap"><h4>Trap — scaling direction</h4>Speeding a signal up (\(x(2t)\)) <b>widens</b> its spectrum (needs a higher rate); slowing it down narrows it. The rule \(x(at)\leftrightarrow\frac1{|a|}X(\omega/a)\) tells you which way — getting it backwards is the classic error.</div>
+
+<h2 id="alias">4. Aliasing — what goes wrong &amp; why</h2>
+<div class="key"><b>Why aliasing corrupts the signal.</b> If \(\omega_s<2\omega_B\), adjacent copies overlap. In the overlap region the tail of one copy <b>adds onto</b> the next copy. Once two things are summed, you can't separate them again — a high frequency from one copy now sits on top of (and is indistinguishable from) a low frequency of the baseband copy. So that high frequency <b>"masquerades" as a wrong, lower frequency</b> — it folds around \(\omega_s/2\). The information isn't recoverable because addition isn't reversible.</div>
+<p>Visually: the jagged-edge artifacts in the under-sampled image from the slides. The cure: sample faster, or put an <b>anti-aliasing lowpass filter</b> before sampling to chop off everything above \(\omega_s/2\) so there's nothing left to overlap.</p>
+
+<h2 id="recon">5. Reconstruction</h2>
+<div class="key"><b>Why a lowpass filter rebuilds the signal.</b> After sampling (above Nyquist) you have a baseband copy at \(0\) plus unwanted copies at \(\pm\omega_s,\pm2\omega_s,\dots\). The original \(X\) is exactly the baseband copy. So pass \(X_p\) through an <b>ideal lowpass filter</b> that keeps \(|\omega|<\) cutoff and zeros everything else — it deletes the extra copies and leaves \(X\). The cutoff \(\omega_c\) must sit between \(\omega_B\) (keep all of the real signal) and \(\omega_s-\omega_B\) (don't let the next copy in); the passband gain must be \(T\) to undo the \(\frac1T\) scaling. In time, this LPF is a sinc, so reconstruction = sinc-interpolation between samples.</div>
+<p><b>Practical reconstructors:</b> zero-order hold (staircase — crude), first-order hold (linear interpolation — better), ideal sinc (perfect, but non-causal). See Guide 7 for these.</p>
+
+<h2 id="mod">6. Amplitude modulation &amp; downconversion</h2>
+<p>Multiplying by a cosine is the same machinery as sampling, but with a <i>single</i> frequency \(\omega_c\) instead of a whole train. From the ×cosine property (Guide 2):</p>
+$$y(t)=x(t)\cos(\omega_c t)\ \leftrightarrow\ Y(\omega)=\tfrac12X(\omega-\omega_c)+\tfrac12X(\omega+\omega_c).$$
+<div class="key"><b>Why two half-copies.</b> \(\cos\omega_c t=\tfrac12(e^{j\omega_c t}+e^{-j\omega_c t})\); each exponential shifts the spectrum to \(\pm\omega_c\) and the \(\tfrac12\) halves it. This is <b>upconversion</b> (used to transmit at a high carrier frequency). To get the signal back — <b>downconversion / demodulation</b> — multiply by \(\cos\omega_c t\) again: the copies land at \(0\) and \(\pm2\omega_c\), then a lowpass filter keeps the baseband one. Cascading modulators (sample-final P5) shifts the spectrum to ever-higher carriers; a bandpass filter then selects the copies you want.</div>
+<div class="recipe"><h4>Solving recipe — modulation/demodulation spectra</h4>
+<ol>
+<li>Each <b>×\(\cos\omega_c t\)</b>: make two copies of the current spectrum at \(\pm\omega_c\), each at <b>half</b> height. (×\(e^{j\omega_c t}\) instead → one full copy shifted to \(+\omega_c\).)</li>
+<li>Each <b>filter</b>: keep only the copies inside the passband; multiply heights by the gain.</li>
+<li><b>Demodulate:</b> ×carrier again → copies at \(0\) and \(\pm2\omega_c\); LPF keeps baseband (now half-of-half height — track factors).</li>
+<li><b>Label every corner frequency and every height</b> — that's where the points are.</li>
+</ol>
+</div>
+<div class="example"><h4>Worked method — single downconversion</h4>
+<p>\(X(\omega)\) is a triangle on \([-B,B]\), peak 2. Form \(y=x\cos\omega_c t\) with \(\omega_c\gg B\): two triangles at \(\pm\omega_c\), each peak <b>1</b> (half of 2). To recover \(x\): ×\(\cos\omega_c t\) again → triangles appear at \(0\) (peak \(\tfrac12\)) and \(\pm2\omega_c\); a LPF with cutoff just above \(B\) and gain 2 restores the original.</p>
+</div>
+
+<h2 id="sketch">7. Master skill — sketch a spectrum through a block diagram</h2>
+<p>The sampling problems are block diagrams (multiply → filter → multiply → …). Process <b>one block at a time</b>, redrawing the spectrum after each. Never try to do it all at once.</p>
+<div class="recipe"><h4>Universal procedure</h4>
+<ol>
+<li>Draw \(X(\omega)\) with bandwidth and peak height labelled.</li>
+<li><b>×\(e^{j\omega_0 t}\):</b> slide the whole spectrum right by \(\omega_0\) (height unchanged).</li>
+<li><b>×\(\cos\omega_0 t\):</b> two half-height copies at \(\pm\omega_0\).</li>
+<li><b>×impulse train (sampling):</b> infinitely many \(\frac1T\)-scaled copies spaced \(\omega_s=\frac{2\pi}{T}\).</li>
+<li><b>Through filter \(H(\omega)\):</b> keep only what's inside the passband; scale by the gain.</li>
+<li>After each step, write the new corner frequencies and heights on the axis and carry them forward.</li>
+</ol>
+</div>
+<div class="trap"><h4>Traps</h4>
+<ul>
+<li><b>Amplitude factors compound:</b> \(\frac1T\) (sampling), \(\frac12\) (each cosine), each filter gain. The final height is the product — and the sample final explicitly asks for "the value of \(A\)" / "value at \(\omega=0\)." Track every factor.</li>
+<li><b>Spacing vs. width:</b> Nyquist is "spacing \(\omega_s>\) total width \(2\omega_B\)." For a <i>bandpass</i> signal of width \(W=\omega_2-\omega_1\), the relevant condition can be \(\omega_s\ge W\) (bandpass sampling) — read what's actually bandlimited.</li>
+<li><b>\(y[n]=x(3n)\) (downsampling, "triple reconstruction"):</b> replacing samples by impulses at \(t=3n\) makes \(\frac13\)-scaled copies spaced \(\omega_s=2\pi/3\). Treat it exactly like impulse sampling with \(T=3\).</li>
+</ul></div>
+
+<h2 id="exam">8. Exam playbook</h2>
+<ul>
+<li><b>"Min rate / max \(T\)":</b> highest frequency, double it; \(T_{\max}=\pi/\omega_B\). After an operation, find the new bandwidth first.</li>
+<li><b>"Plot the sampled spectrum":</b> \(\frac1T\)-scaled copies of \(X\) spaced \(\omega_s\); check for overlap (aliasing).</li>
+<li><b>"Recover \(x(t)\)":</b> ideal LPF, cutoff in \((\omega_B,\omega_s-\omega_B)\), gain \(T\); to demodulate, re-multiply by the carrier then LPF.</li>
+<li><b>"Modulation spectra":</b> cosine → two half-copies at \(\pm\omega_c\); process block-by-block; label every frequency and height.</li>
+<li>"Value of \(A\)" / "value at \(\omega=0\)" = multiply all \(\frac1T\), \(\frac12\), and filter-gain factors.</li>
+</ul>
+<p class="small">Now try: all the warm-up "Sample Questions – Sampling" (Q3 rate-after-operation, Q4 block-diagram recovery) and the sample-final downconversion, modulated-sampling, and triple-reconstruction problems.</p>
+
+<div class="nav" style="margin-top:30px"><a href="00_index.html">← Index</a> &nbsp;|&nbsp; <a href="05_laplace_z_transform.html">Next: Laplace &amp; Z-Transform →</a></div>
+</body></html>

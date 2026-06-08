@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guide 3 — Frequency Response, Filters & DFT</title>
+<link rel="stylesheet" href="_style.css">
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['$$','$$']]}};</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.min.js"></script>
+</head><body>
+<div class="nav"><a href="00_index.html">← Index</a> &nbsp;|&nbsp; <a href="02_fourier_series_transform.html">← Guide 2</a> &nbsp;|&nbsp; <a href="04_sampling_modulation.html">Next: Sampling →</a></div>
+<h1>Guide 3 — Frequency Response, Filters &amp; DFT</h1>
+<p class="small">Weeks 7–8. This guide teaches the ideas from the ground up — what a filter even is, what the symbols mean, <i>why</i> each step of the method works — then the exam recipes. If a step ever feels like a magic incantation, that's a bug; the "why" boxes are there to fix it.</p>
+
+<div class="tocbox"><b>Contents</b>
+<ol>
+<li><a href="#what">What a filter is (and how it relates to everything before)</a></li>
+<li><a href="#fr">Frequency response: the gain/phase per frequency</a></li>
+<li><a href="#taps">Taps, and getting \(H(\Omega)\) from \(h[n]\)</a></li>
+<li><a href="#why">Why the "factor out the middle" trick works</a></li>
+<li><a href="#plot">Reading and drawing the two plots</a></li>
+<li><a href="#linphase">Symmetric taps &amp; linear phase</a></li>
+<li><a href="#classify">Classifying a filter (LP/HP/BP/BS/notch/allpass)</a></li>
+<li><a href="#firiir">FIR vs IIR (and the matching game)</a></li>
+<li><a href="#dft">DFT, FFT, STFT, and 2D image filtering</a></li>
+<li><a href="#exam">Exam playbook</a></li>
+</ol>
+</div>
+
+<h2 id="what">1. What a filter is</h2>
+<p>You already know two ways to describe an LTI system:</p>
+<ul>
+<li>\(h[n]\) — the <b>impulse response</b>, the system in the <b>time</b> domain. You use it by <b>convolution</b>.</li>
+<li>\(H(\Omega)\) — the <b>frequency response</b>, the same system in the <b>frequency</b> domain. You use it by <b>multiplication</b>.</li>
+</ul>
+<p>A <b>filter</b> is not a new object — it's <b>just an LTI system, looked at through its frequency response.</b> We use the word "filter" when we care about <i>which frequencies the system passes and which it blocks</i>. That's the only thing that's new here: a change of viewpoint, not a change of math.</p>
+<div class="key"><b>The whole topic in one sentence:</b> a filter passes some frequencies and blocks others; the <b>shape of \(|H(\Omega)|\)</b> across frequency (big where it passes, small where it blocks) is what makes it lowpass, highpass, bandpass, etc. Everything in this guide is about computing that shape and reading it.</div>
+<p><b>Everyday picture:</b> a graphic equalizer on a stereo. Each slider boosts or cuts one frequency band; the whole slider curve <i>is</i> \(|H(\Omega)|\). Push bass up, treble down — you've shaped a filter. Or: sunglasses are a filter for light (pass some colors, block others). Same idea, swap light-frequency for signal-frequency.</p>
+
+<h2 id="fr">2. Frequency response — what the symbols mean</h2>
+<p>The frequency response is the Fourier transform of the impulse response:</p>
+$$H(j\omega)=\mathcal F\{h(t)\}\ \text{(CT)},\qquad H(\Omega)=\mathrm{DTFT}\{h[n]\}=\sum_n h[n]e^{-j\Omega n}\ \text{(DT)}.$$
+<p>It comes from the <b>eigenfunction fact</b> (Guides 1–2): feed a pure tone \(e^{j\Omega n}\) into an LTI system and it comes out as the <b>same tone, scaled by the number \(H(\Omega)\)</b>. The system can't reshape a pure tone — it can only:</p>
+<ul>
+<li><b>scale its size</b> → that's the <b>magnitude response</b> \(|H(\Omega)|\) (gain: how much louder/quieter at that frequency), and</li>
+<li><b>shift it in time</b> → that's the <b>phase response</b> \(\angle H(\Omega)\) (the delay applied at that frequency).</li>
+</ul>
+<p>So a real sinusoid in gives a real sinusoid out, scaled and shifted:</p>
+$$\cos(\Omega_0 n)\ \longrightarrow\ |H(\Omega_0)|\,\cos\!\big(\Omega_0 n+\angle H(\Omega_0)\big).$$
+<div class="key"><b>Notation note.</b> CT uses \(\omega\) (rad/s) and \(H(j\omega)\); DT uses \(\Omega\) (rad/sample) and \(H(\Omega)\) or \(H(e^{j\Omega})\). Same concept, different domain. In DT, \(\Omega=0\) is DC (a constant) and \(\Omega=\pi\) is the fastest wiggle (alternating \(+,-,+,-\)); everything is \(2\pi\)-periodic in \(\Omega\).</div>
+
+<h2 id="taps">3. "Taps," and getting \(H(\Omega)\) from \(h[n]\)</h2>
+<p>The <b>taps</b> are simply <b>the numbers in \(h[n]\)</b> — the list of values that define the filter. Example: \(h[n]=\tfrac12(\delta[n]+\delta[n-1])\) has taps \(\{\tfrac12,\tfrac12\}\). (The word comes from hardware: you "tap off" delayed copies of the signal and weight each by a tap.) Whenever you read "taps," think "the values of \(h[n]\)."</p>
+<p>Given the taps, the frequency response is just the DTFT sum — plug each tap in:</p>
+<div class="recipe"><h4>Solving recipe — \(h[n]\to H(\Omega)\)</h4>
+<ol>
+<li><b>Write the sum</b> \(H(\Omega)=\sum_n h[n]e^{-j\Omega n}\), keeping only the nonzero taps. (For each \(n\) with \(h[n]\ne0\), write a term: <i>tap value</i> \(\times e^{-j\Omega n}\).)</li>
+<li><i>(only if they want magnitude/phase)</i> <b>Factor out the middle exponent</b> to get \(H=H_r(\Omega)\,e^{j\theta}\) with \(H_r\) real — see §4 for <i>why</i>.</li>
+<li>Collapse the leftover bracket with \(e^{j\theta}+e^{-j\theta}=2\cos\theta\) or \(e^{j\theta}-e^{-j\theta}=2j\sin\theta\).</li>
+</ol>
+<p class="small">If the question only says "find \(H(\Omega)\)," step 1 alone is the complete answer. Steps 2–3 are only for getting clean magnitude and phase.</p>
+</div>
+<div class="example"><h4>Worked, slowly — \(h[n]=\delta[n]-\delta[n-2]\)</h4>
+<p>The taps: \(h[0]=1\), \(h[2]=-1\), rest zero. Only two terms in the sum:
+$$H(\Omega)=1\cdot e^{-j\Omega\cdot0}+(-1)\cdot e^{-j\Omega\cdot2}=1-e^{-j2\Omega}.$$
+(Using \(e^{0}=1\).) <b>That is already the frequency response.</b> If they wanted just \(H(\Omega)\), we'd stop here.</p>
+</div>
+
+<h2 id="why">4. Why the "factor out the middle" trick works</h2>
+<p>This is the step the old guide never explained — and it's the step everyone gets stuck on. Here's the real reason.</p>
+<p><b>The goal</b> after step 1 is to rewrite \(H(\Omega)\) as <code>(a real number) × e^{j(angle)}</code>, because that form hands you magnitude and phase instantly (magnitude = the real number, angle = the phase). The factor you pull out becomes the \(e^{j(\text{angle})}\); whatever's left in the bracket must become <b>real</b>.</p>
+<div class="key"><b>The bracket only becomes real if its exponents are symmetric about zero.</b> The identities we want, \(e^{+j\theta}\pm e^{-j\theta}\), need exponents that are <b>equal and opposite</b> (\(+\theta\) and \(-\theta\)). If the bracket is lopsided, no identity fires and it stays complex. So the job of the pulled-out factor is to <b>recenter the exponents on zero</b> — and the only value that does that is the <b>midpoint</b> of the exponents.</div>
+<div class="example"><h4>See it on the numbers</h4>
+<p>Our exponents are \(0\) and \(-2\Omega\); their midpoint is \(-\Omega\). Pull out \(e^{-j\Omega}\). Each leftover exponent becomes "original minus midpoint":
+$$0-(-\Omega)=+\Omega,\qquad -2\Omega-(-\Omega)=-\Omega.$$
+Now the bracket exponents are \(+\Omega,-\Omega\) — symmetric! So:
+$$H(\Omega)=e^{-j\Omega}\big(e^{+j\Omega}-e^{-j\Omega}\big)=e^{-j\Omega}\,(2j\sin\Omega)=2\sin\Omega\;e^{j(\pi/2-\Omega)}.$$
+<b>If you pulled out anything else</b> (e.g. \(e^0\) or \(e^{-j2\Omega}\)), the leftover exponents would be lopsided and the sine identity would not apply. The midpoint is the unique choice that works.</p>
+</div>
+<p class="small">This is also why it's called the <b>linear-phase</b> trick: the pulled-out \(e^{-j\Omega M/2}\) is a pure delay of \(M/2\) samples — the filter's center — and the symmetric leftover is the real magnitude shape.</p>
+
+<h2 id="plot">5. Reading and drawing the two plots</h2>
+<p>"Sketch the frequency response" means draw <b>two graphs</b>, both with frequency \(\Omega\) on the horizontal axis (usually \(0\) to \(\pi\)): the magnitude on top, the phase below. Here is exactly what they look like for the example above.</p>
+<p style="text-align:center"><img src="freqresp_example.png" alt="magnitude and phase plots" style="max-width:100%;border:1px solid #ccc;border-radius:6px"></p>
+<div class="recipe"><h4>Solving recipe — the two plots</h4>
+<ol>
+<li>Split \(H(\Omega)=H_r(\Omega)\,e^{j\theta(\Omega)}\) into the <b>real core</b> \(H_r\) and the <b>angle</b> \(\theta\). (Here \(H_r=2\sin\Omega\), \(\theta=\pi/2-\Omega\).)</li>
+<li><b>Magnitude plot:</b> \(|H(\Omega)|=|H_r(\Omega)|\). Evaluate at the three anchors \(\Omega=0,\ \pi/2,\ \pi\) and connect with a smooth curve.<br>
+<span class="small">Here: \(|H(0)|=0\), \(|H(\pi/2)|=2\), \(|H(\pi)|=0\) → a single hump (the blue curve). 0 at both ends, peak in middle ⇒ bandpass.</span></li>
+<li><b>Phase plot:</b> draw \(\theta(\Omega)\) as a line, <b>and add \(\pm\pi\) (a vertical jump) at any \(\Omega\) where the real core \(H_r\) changes sign.</b><br>
+<span class="small">Here \(2\sin\Omega>0\) on \((0,\pi)\), so no flip: phase is the straight line \(\pi/2-\Omega\) from \(+\pi/2\) down to \(-\pi/2\) (the red line). A straight sloped line = linear phase.</span></li>
+</ol>
+</div>
+<div class="trap"><h4>Trap — the \(\pm\pi\) phase jump</h4>The magnitude uses \(|H_r|\) (absolute value), but \(H_r\) itself can go <b>negative</b>, and a negative real number secretly carries phase \(\pi\) (since \(-1=e^{j\pi}\)). So <b>wherever \(H_r\) crosses zero and flips sign, the phase jumps by \(\pm\pi\)</b> — you must draw that vertical step. In the warm-up Q9 filter \(h=\{2,2,-2,-2\}\), the core <i>does</i> flip inside \([0,\pi]\), giving phase \(\pi/2-\tfrac{3\Omega}{2}\) where positive and \(-\pi/2-\tfrac{3\Omega}{2}\) where negative — mark the jump or lose points. (Our example happens not to flip, so it's one clean line.)</div>
+<div class="key"><b>Magnitude-shape vocabulary</b> (this is all you need to recognize): downhill from \(\Omega=0\) → <b>lowpass</b>; uphill → <b>highpass</b>; a single hump (0 at both ends) → <b>bandpass</b>; a valley/dip → <b>bandstop</b>; flat → <b>allpass</b>. Phase for these FIR filters is a sloped straight line, with jumps where the magnitude touches zero. <span class="small">Compare with the lecturer's own drawn version on warm-up page 16 (the \(\{2,2,-2,-2\}\) filter, which has a two-hump magnitude and a phase jump).</span></div>
+
+<h2 id="linphase">6. Symmetric taps &amp; linear phase</h2>
+<p><b>Symmetric</b> taps read the same forwards and backwards (a palindrome): \(h[n]=h[M-n]\). E.g. \(\{1,3,1\}\) ✓, \(\{2,5,5,2\}\) ✓, but \(\{1,2,3\}\) ✗. <b>Antisymmetric</b> taps mirror with flipped signs: \(h[n]=-h[M-n]\), e.g. \(\{1,0,-1\}\) ✓, \(\{2,2,-2,-2\}\) ✓ (the warm-up filter). Here \(M\) = last index = (number of taps) − 1.</p>
+<div class="key"><b>The payoff:</b> if the taps are symmetric or antisymmetric, the filter has <b>exactly linear phase</b> — the phase plot is a straight line (plus possible \(\pi\) jumps). You can assert this <i>instantly</i> from a glance at the taps, no computation.</div>
+<p><b>Why linear phase is prized:</b> "linear phase = constant group delay = no waveform distortion." If different frequencies were delayed by different amounts, the signal's shape would smear; linear phase delays <i>every</i> frequency by the <b>same time</b>, so the output is just the input shifted in time — undistorted. (In audio: the sound is delayed but not smeared.) That's why symmetric FIR filters are valued in practice.</p>
+
+<h2 id="classify">7. Classifying a filter</h2>
+<p>Given a filter, name its type by checking where \(|H(\Omega)|\) is big (passes) vs small (blocks) across \(\Omega\in[0,\pi]\). You only need two numbers: the gain at the <b>two ends</b>.</p>
+<div class="recipe"><h4>Solving recipe — classify fast</h4>
+<ol>
+<li>\(|H(0)|\) = <b>sum of the taps</b> (set \(\Omega=0\), so every \(e^{-j\Omega n}=1\)). This is the gain at DC / low frequency.</li>
+<li>\(|H(\pi)|\) = <b>alternating-sign sum</b> of the taps (set \(\Omega=\pi\), so \(e^{-j\pi n}=(-1)^n\)). This is the gain at the highest frequency.</li>
+<li>Read off the type:</li>
+</ol>
+<table>
+<tr><th>\(|H(0)|\)</th><th>\(|H(\pi)|\)</th><th>Type</th></tr>
+<tr><td>big</td><td>small</td><td><b>Lowpass</b> (passes low, blocks high)</td></tr>
+<tr><td>small</td><td>big</td><td><b>Highpass</b> (blocks DC, passes high)</td></tr>
+<tr><td>small</td><td>small (peak in middle)</td><td><b>Bandpass</b></td></tr>
+<tr><td>big</td><td>big (dip in middle)</td><td><b>Bandstop / Notch</b> (notch = very narrow)</td></tr>
+<tr><td colspan="2">\(|H|\) constant for all \(\Omega\)</td><td><b>Allpass</b> (changes only phase)</td></tr>
+</table>
+</div>
+<div class="key"><b>The intuition behind the "quick tell" from the taps:</b>
+<ul>
+<li><b>Summing/averaging taps → lowpass.</b> Averaging <i>smooths</i> — it removes fast wiggles (high freq), keeps slow trends (low freq). \(\tfrac12(x[n]+x[n-1])\): \(H(0)=1\), \(H(\pi)=0\).</li>
+<li><b>Differencing taps → highpass.</b> Subtracting neighbors <i>kills constants</i> (a flat signal has zero difference) but reacts to rapid changes/edges. \(\tfrac12(x[n]-x[n-1])\): \(H(0)=0\), \(H(\pi)=1\).</li>
+</ul></div>
+<div class="example"><h4>Worked method</h4>
+<p>\(y[n]=\tfrac12(x[n]-x[n-1])\): taps \(\{\tfrac12,-\tfrac12\}\). \(H(0)=\tfrac12-\tfrac12=0\) (blocks DC); \(H(\pi)=\tfrac12-(-\tfrac12)=1\) (passes high) → <b>highpass</b>. Flip the sign to \(\tfrac12(x[n]+x[n-1])\): \(H(0)=1\), \(H(\pi)=0\) → <b>lowpass</b>.</p>
+</div>
+
+<h2 id="firiir">8. FIR vs IIR (and the matching game)</h2>
+<p>Two ways to build a filter, distinguished by one thing: <b>does it use its own past outputs (feedback)?</b></p>
+<table>
+<tr><th></th><th><b>FIR</b> (Finite Impulse Response)</th><th><b>IIR</b> (Infinite Impulse Response)</th></tr>
+<tr><td>Difference equation</td><td>only \(x\) terms: \(y[n]=\sum_k b_k x[n-k]\)</td><td>has \(y[n-k]\) feedback: \(y[n]=\sum b_k x[n-k]-\sum a_k y[n-k]\)</td></tr>
+<tr><td>Impulse response \(h[n]\)</td><td><b>finite</b>: the taps, then zero forever (poke it → rings a few samples → silence)</td><td><b>infinite</b>: a decaying tail like \(\alpha^n\) (poke it → rings and decays on and on)</td></tr>
+<tr><td>Stability</td><td><b>always stable</b> (finite sum can't blow up)</td><td><b>must check</b> (poles must be inside the unit circle)</td></tr>
+<tr><td>Linear phase?</td><td>yes, if taps symmetric</td><td>generally no</td></tr>
+<tr><td>In \(H(z)\) (Guide 5)</td><td>no real denominator → no poles</td><td>feedback → denominator → <b>poles</b></td></tr>
+</table>
+<div class="key"><b>The one test:</b> look at the difference equation — are there <b>past-output \(y[n-k]\)</b> terms? <b>No → FIR. Yes → IIR.</b> That feedback question decides the filter's entire character.</div>
+<p>The <b>matching game</b> (sample-final P5) gives difference equations, stem plots of \(h[n]\), and magnitude/phase plots, and asks you to match them. Strategy:</p>
+<div class="recipe"><h4>Solving recipe — match diff-eq ⇄ \(h[n]\) ⇄ \(H(\Omega)\)</h4>
+<ol>
+<li><b>FIR or IIR?</b> Feedback term present? FIR → a few stems then flat zero; IIR → an infinite decaying tail. This alone splits the candidates.</li>
+<li><b>Match the stem plot:</b> for FIR the stems <i>are</i> the \(b_k\) taps directly; for IIR match the decay rate \(\alpha\).</li>
+<li><b>Match the frequency plot:</b> classify LP/HP/BP from §7 (gain at \(0\) and \(\pi\)). Symmetric FIR → a straight (linear) phase line — a strong visual fingerprint; IIR → a curved phase.</li>
+</ol>
+</div>
+<div class="trap"><h4>Trap</h4>\(y[n]=0.8x[n]+0.2y[n-1]\) has a \(y[n-1]\) → <b>IIR</b>, impulse response is the infinite tail \(0.8(0.2)^n u[n]\), <i>not</i> a couple of stems. \(\tfrac13(x[n]+x[n-1]+x[n-2])\) is <b>FIR</b> with three equal taps (a moving average → lowpass, linear phase). Spot the feedback first.</div>
+
+<h2 id="dft">9. DFT, FFT, STFT, and 2D image filtering</h2>
+<h3>DFT — the computable transform</h3>
+<p>The DTFT \(X(\Omega)\) is a continuous function of \(\Omega\) — a computer can't store a continuum. The <b>DFT</b> fixes this by sampling it at \(N\) equally-spaced frequencies \(\Omega_k=\tfrac{2\pi k}{N}\):</p>
+$$X[k]=\sum_{n=0}^{N-1} x[n]\,e^{-j\frac{2\pi}{N}kn},\qquad x[n]=\frac1N\sum_{k=0}^{N-1} X[k]\,e^{j\frac{2\pi}{N}kn}.$$
+<p>So the DFT is "samples of the DTFT," or equivalently the DTFS of one assumed period. It is the only Fourier transform that is <b>discrete and finite in both domains</b>, which is exactly why a computer can handle it.</p>
+<h3>FFT — fast DFT</h3>
+<p>The <b>FFT</b> is an <b>algorithm</b> (not a different transform) that computes the same \(X[k]\) in \(O(N\log N)\) operations instead of \(O(N^2)\), by splitting the sum into even- and odd-indexed samples recursively (decimation in time). Same answer, just fast — it's what makes real-time spectra and your image homework feasible.</p>
+<h3>STFT — when frequencies change over time</h3>
+<p>A plain DFT gives one spectrum for the whole signal — it tells you <i>what</i> frequencies are present but not <i>when</i>. The <b>Short-Time Fourier Transform</b> takes the DFT of short <b>windowed</b> chunks as it slides along, producing a time–frequency picture (a <b>spectrogram</b>). You multiply each chunk by a <b>window</b> (Hann, Hamming) to reduce edge artifacts (spectral leakage). Trade-off (the uncertainty principle): a <b>short window</b> → good time resolution but poor frequency resolution; a long window → the reverse.</p>
+<h3>2D DFT and image filtering</h3>
+<div class="key">Images use the <b>2D DFT</b>. In the spectrum image, the <b>center = low frequencies</b> (smooth regions, overall brightness) and the <b>edges/corners = high frequencies</b> (edges, fine detail, noise). Therefore:
+<ul>
+<li><b>Lowpass</b> (keep the center, zero the outside) → <b>blurs / smooths</b> the image.</li>
+<li><b>Highpass</b> (keep the outside, zero the center) → keeps <b>edges</b>, removes smooth areas.</li>
+</ul>
+Filtering an image = multiply its 2D DFT by a mask, then inverse-transform. (Convolution in space = multiplication in frequency, in 2D.)</div>
+<p><b>Non-linear filters</b> (the lecturer's example: the <b>median filter</b>) are <i>not</i> LTI — they can't be written as a single \(h\) or \(H\). Median filtering replaces each pixel by the median of its neighborhood; it's excellent at removing salt-and-pepper noise while preserving edges. Know it exists and that it's non-linear (so none of the \(H(\Omega)\) machinery applies to it).</p>
+
+<h2 id="exam">10. Exam playbook</h2>
+<ul>
+<li><b>"Find \(H(\Omega)\)":</b> write the DTFT sum (§3 step 1). Done if that's all they ask.</li>
+<li><b>"Sketch \(|H|\) and phase":</b> factor out the middle (§4) → real core + angle → magnitude from \(|H_r|\) at \(\Omega=0,\pi/2,\pi\); phase from the angle line + \(\pm\pi\) jumps where the core flips sign (§5).</li>
+<li><b>"Classify the filter":</b> \(H(0)\) = sum of taps, \(H(\pi)\) = alternating sum; read the type (§7).</li>
+<li><b>"Linear phase?":</b> are the taps symmetric/antisymmetric? Yes → linear phase, no computation (§6).</li>
+<li><b>"Match diff-eq / impulse / frequency response":</b> FIR vs IIR first (feedback?), then taps↔stems, then LP/HP/BP↔magnitude shape and linear-vs-curved phase (§8).</li>
+<li><b>DFT/2D-image conceptual:</b> DFT = sampled DTFT; FFT = fast DFT; center of 2D-DFT = low freq (LPF blurs, HPF = edges) (§9).</li>
+</ul>
+<p class="small">Now try, from the slides: warm-up <b>FIR Q9</b> (\(h=\{2,2,-2,-2\}\) — full DTFT, magnitude &amp; phase with the jump, classify; compare your plot to page 16), and sample-final <b>P5 (matching), P6 (DT-filtering sketch), and the DT filter-analysis problem</b>.</p>
+
+<div class="nav" style="margin-top:30px"><a href="00_index.html">← Index</a> &nbsp;|&nbsp; <a href="04_sampling_modulation.html">Next: Sampling, Aliasing &amp; Modulation →</a></div>
+</body></html>

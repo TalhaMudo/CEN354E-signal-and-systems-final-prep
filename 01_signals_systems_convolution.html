@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guide 1 — Signals, Systems & Convolution</title>
+<link rel="stylesheet" href="_style.css">
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['$$','$$']]}};</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.min.js"></script>
+</head><body>
+<div class="nav"><a href="00_index.html">← Index</a> &nbsp;|&nbsp; <a href="02_fourier_series_transform.html">Next: Fourier →</a></div>
+<h1>Guide 1 — Signals, Systems &amp; Convolution</h1>
+<p class="small">Weeks 1–5. This is the grammar of the whole course. It's written to <i>teach</i>, not just list recipes — every method has a "why it works" box. If a step ever feels like a magic rule, that's a bug; read the why-box next to it.</p>
+
+<div class="tocbox">
+<b>Contents</b>
+<ol>
+<li><a href="#sig">What signals and systems are</a></li>
+<li><a href="#blocks">The building-block functions</a></li>
+<li><a href="#trans">Signal transformations (shift, scale, reverse)</a></li>
+<li><a href="#delta">The impulse \(\delta\) and the sifting property</a></li>
+<li><a href="#props">The five system properties</a></li>
+<li><a href="#imp">Impulse response &amp; why LTI is special</a></li>
+<li><a href="#conv">Convolution — what it is and why it's that formula</a></li>
+<li><a href="#exam">Exam playbook</a></li>
+</ol>
+</div>
+
+<h2 id="sig">1. What signals and systems are</h2>
+<p>A <b>signal</b> is a function that carries information — a number that varies with time. Two flavors:</p>
+<ul>
+<li><b>Continuous-time (CT):</b> \(x(t)\), defined for every real time \(t\) — a smooth curve, like the voltage from a microphone. Round brackets.</li>
+<li><b>Discrete-time (DT):</b> \(x[n]\), defined only at integer steps \(n=\dots,-1,0,1,2,\dots\) — a list of samples, like digital audio. Square brackets.</li>
+</ul>
+<p>A <b>system</b> is a box that takes an input signal and produces an output signal. We write it \(y(t)=\mathcal T\{x(t)\}\) — read "\(y\) is what the system \(\mathcal T\) does to \(x\)."</p>
+$$x(t)\ \longrightarrow\ \boxed{\ \text{system}\ \mathcal T\ }\ \longrightarrow\ y(t)$$
+<div class="key"><b>Why this is the whole game.</b> Almost every exam question is one of: (a) <i>describe/transform a signal</i>, (b) <i>classify a system</i> (is it linear? stable?), or (c) <i>find the output of a system given its input</i>. This guide gives you all three. Everything later (Fourier, Laplace, Z) is just smarter ways to do (c).</div>
+
+<h2 id="blocks">2. The building-block functions</h2>
+<p>You write every complicated signal as a combination of a few simple ones — so you must know these by heart, including how to sketch each.</p>
+<table>
+<tr><th>Name</th><th>Definition</th><th>What it's for</th></tr>
+<tr><td>Unit step \(u(t)\)</td><td>\(u(t)=\begin{cases}1 & t\ge 0\\ 0 & t<0\end{cases}\)</td><td>A switch that "turns on" at \(t=0\). Multiplying by \(u(t)\) makes a signal start at 0 (causal). Build any staircase from shifted steps.</td></tr>
+<tr><td>Unit impulse, CT \(\delta(t)\)</td><td>\(\delta(t)=0\) for \(t\ne 0\), with \(\displaystyle\int_{-\infty}^{\infty}\delta(t)\,dt=1\)</td><td>An infinitely thin, infinitely tall spike with <b>area 1</b>. The "test poke" you give a system to see how it responds (§6).</td></tr>
+<tr><td>Unit impulse, DT \(\delta[n]\)</td><td>\(\delta[n]=1\) at \(n=0\), else \(0\)</td><td>The simplest possible signal: a single 1. Every DT signal is a sum of shifted, scaled copies of it (§4).</td></tr>
+<tr><td>Rectangle \(\operatorname{rect}(t/\tau)\)</td><td>\(=1\) for \(|t|<\tau/2\), else 0</td><td>A pulse of width \(\tau\). Its Fourier transform is a sinc (Guide 2).</td></tr>
+<tr><td>Triangle</td><td>peak 1 at 0, zero at \(|t|\ge 1\)</td><td>A ramp up then down. Equals a rect convolved with a rect.</td></tr>
+<tr><td>Ramp \(r(t)=t\,u(t)\)</td><td>\(=t\) for \(t\ge0\), else 0</td><td>A line starting at 0. Build piecewise-linear signals from ramps.</td></tr>
+<tr><td>Real exponential</td><td>\(e^{-at}u(t),\ a>0\)</td><td>A decay starting at \(t=0\). The single most common signal in every transform table.</td></tr>
+<tr><td>Complex exponential</td><td>\(e^{j\omega t}=\cos\omega t+j\sin\omega t\)</td><td>A pure tone at frequency \(\omega\). The special signal LTI systems only <i>scale</i> (§6) — the foundation of all transforms.</td></tr>
+</table>
+<div class="key"><b>Why these relate to each other.</b> The step and impulse are derivative/integral partners: \(\dfrac{d}{dt}u(t)=\delta(t)\) (the step jumps by 1 at \(t=0\), and the derivative of a jump is an impulse), and going back, \(u(t)=\int_{-\infty}^{t}\delta(\tau)\,d\tau\) (the running area under the spike is 0 before it and 1 after). In DT the same idea is \(\delta[n]=u[n]-u[n-1]\) (the step's "jump") and \(u[n]=\sum_{k\le n}\delta[k]\) (running sum). Knowing these lets you rewrite one building block as another when a problem is easier in the other form.</div>
+
+<h2 id="trans">3. Signal transformations</h2>
+<p>A classic question (straight from the slides: "sketch \(z(t)=x(3t-6)\)") asks you to redraw a signal after shifting and scaling its time axis. This also <i>is</i> the time-shift and time-scale properties that every transform inherits, so it's worth doing carefully.</p>
+<div class="key"><b>Why it's confusing, and the cure.</b> When you both shift and scale (\(x(at-b)\)), the order matters and it's easy to apply the shift to the wrong place. The cure is to <b>not</b> think about "operations" at all — instead, track where individual <b>landmark points</b> (corners, start, end) move. A landmark sitting at argument \(t_0\) in the original moves to wherever makes the new argument equal \(t_0\): solve \(at-b=t_0\). This never goes wrong because you're just following points.</div>
+<div class="recipe"><h4>Solving recipe — sketch \(x(at-b)\)</h4>
+<ol>
+<li>List the <b>landmark points</b> of \(x\): every corner, and where it starts/stops being nonzero. Note the argument value at each.</li>
+<li>For each landmark at argument \(t_0\), find its <b>new time</b>: solve \(at-b=t_0\Rightarrow t=\dfrac{t_0+b}{a}\).</li>
+<li>Plot the landmarks at their new times and reconnect. Sanity check the width: \(a>1\) compresses (narrower), \(0<a<1\) stretches (wider), \(a<0\) also flips left↔right.</li>
+</ol>
+</div>
+<div class="example"><h4>Worked method (different numbers than your homework)</h4>
+<p>\(x(t)\) is a triangle nonzero on \([0,2]\) with peak at \(t=1\). Sketch \(z(t)=x(2t-4)\).</p>
+<p>Left edge (argument 0): \(2t-4=0\Rightarrow t=2\). Peak (argument 1): \(2t-4=1\Rightarrow t=2.5\). Right edge (argument 2): \(2t-4=2\Rightarrow t=3\). So \(z\) is the same triangle living on \([2,3]\), peak at \(2.5\) — shifted right and squeezed to half-width (because \(a=2\) compresses). Width went \(2\to1\). ✓</p>
+</div>
+
+<h2 id="delta">4. The impulse and the sifting property</h2>
+<p>This one fact is the seed that convolution grows from, so let's actually understand it, not just memorize it.</p>
+$$\int_{-\infty}^{\infty} x(t)\,\delta(t-t_0)\,dt = x(t_0)\qquad\text{(sifting property)}$$
+<div class="key"><b>Why it's true.</b> \(\delta(t-t_0)\) is zero everywhere <i>except</i> at \(t=t_0\). So in the integral, the product \(x(t)\delta(t-t_0)\) is also zero everywhere except right at \(t_0\) — the impulse "ignores" all other times. At \(t_0\), \(x\) has the value \(x(t_0)\), and the impulse contributes its total area of 1. So the integral collects exactly \(x(t_0)\times 1=x(t_0)\). The impulse <b>plucks out the one value of \(x\) sitting under it.</b></div>
+<p>The DT version is even more visual: \(\sum_k x[k]\,\delta[n-k]=x[n]\). Here's the key consequence — <b>any signal can be rebuilt as a sum of shifted, scaled impulses</b>:</p>
+$$x[n]=\sum_{k=-\infty}^{\infty} x[k]\,\delta[n-k],\qquad x(t)=\int_{-\infty}^{\infty} x(\tau)\,\delta(t-\tau)\,d\tau.$$
+<p>Read the DT one in words: "the signal \(x\) is the impulse at position 0 scaled by \(x[0]\), plus the impulse at position 1 scaled by \(x[1]\), plus…" — i.e. a stack of spikes, one per sample, each as tall as that sample. <b>This is the idea that makes convolution work</b> (§7): if you know what the system does to <i>one</i> impulse, and a signal is just a sum of impulses, you know what it does to the whole signal.</p>
+
+<h2 id="props">5. The five system properties</h2>
+<p>A guaranteed exam question (sample-final P2: "is the system linear? time-invariant? BIBO stable? memoryless? causal?", scored \(\pm1\) each — so a wrong guess <i>loses</i> a point). The trick is to test each property <b>mechanically</b>, never by gut feeling.</p>
+<table>
+<tr><th>Property</th><th>Plain meaning</th><th>The test (and what breaks it)</th></tr>
+<tr><td><b>Linear</b></td><td>Scaling and adding inputs scales and adds outputs (superposition).</td><td>Feed \(ax_1+bx_2\); is the output \(a y_1+b y_2\)? <b>Broken by:</b> an added constant, \(x^2\), a product \(x[n]x[n-1]\), or \(|x|\) — anything not a plain weighted sum of input values.</td></tr>
+<tr><td><b>Time-invariant</b></td><td>Delaying the input just delays the output by the same amount — the system behaves the same whenever you use it.</td><td>Compare \(\mathcal T\{x[n-n_0]\}\) with \(y[n-n_0]\). Equal ⇒ TI. <b>Broken by:</b> an explicit \(n\) or \(t\) multiplying the input (like \(n\,x[n]\)), or an added term that doesn't move when the input moves (a fixed \(\cos(3\pi n)\)).</td></tr>
+<tr><td><b>Causal</b></td><td>Output now depends only on the present and past, never the future.</td><td>If the formula uses a future input like \(x[n+1]\), it's <b>not</b> causal. Only \(x[n],x[n-1],\dots\) ⇒ causal.</td></tr>
+<tr><td><b>Memoryless</b></td><td>Output now depends only on the input <i>now</i>.</td><td>Only \(x[n]\) appears (no \(x[n-1]\), no \(y[n-1]\)) ⇒ memoryless.</td></tr>
+<tr><td><b>BIBO stable</b></td><td>Bounded input ⇒ bounded output (nothing blows up).</td><td>For LTI: stable \(\iff \sum_n|h[n]|<\infty\) (or \(\int|h(t)|dt<\infty\)). For a formula: could any bounded \(x\) make \(y\) infinite (an unbounded gain, runaway feedback)?</td></tr>
+</table>
+<div class="key"><b>Why "mechanically"?</b> Because the traps are designed to fool intuition. A cosine term <i>looks</i> harmless and LTI-ish, but if it's <i>added on</i> (not built from \(x\)), it breaks both linearity and time-invariance. The only safe approach is to actually run each test.</div>
+<div class="recipe"><h4>Solving recipe — test a given formula</h4>
+<ol>
+<li><b>Linear?</b> Substitute \(x=ax_1+bx_2\), expand, compare to \(a y_1+b y_2\).</li>
+<li><b>Time-invariant?</b> Compute the response to a delayed input \(x[n-n_0]\); separately delay the original output. Equal?</li>
+<li><b>Causal / Memoryless?</b> Just read which time indices appear.</li>
+<li><b>Stable?</b> Bounded-in-bounded-out reasoning (or summability of \(h\) if LTI).</li>
+</ol>
+</div>
+<div class="trap"><h4>Trap — the additive term (sample-final P2)</h4>\(y[n]=x[n]\,x[n-1]+\cos(3\pi n-\tfrac\pi3)\): the <b>product</b> \(x[n]x[n-1]\) makes it <b>non-linear</b>; the standalone \(\cos\) (not built from \(x\), doesn't shift with the input) makes it <b>time-varying</b>. It <i>uses</i> \(x[n-1]\) so it has memory but is still <b>causal</b>; bounded inputs keep it bounded so it's <b>BIBO stable</b>. Five separate mechanical checks — don't let the cosine trick you.</div>
+
+<h2 id="imp">6. Impulse response &amp; why LTI is special</h2>
+<p>The <b>impulse response</b> \(h(t)\) (or \(h[n]\)) is what the system outputs when you feed it a single impulse \(\delta\). Think of it as the system's <b>fingerprint</b> — its response to one sharp poke.</p>
+<div class="key"><b>Why one fingerprint is enough (for LTI systems).</b> Recall from §4 that any input is a sum of shifted, scaled impulses. Now use the two LTI properties: <b>linearity</b> says the response to a <i>sum</i> of inputs is the <i>sum</i> of the responses, and <b>time-invariance</b> says a shifted impulse \(\delta[n-k]\) produces a shifted fingerprint \(h[n-k]\). Put together: each impulse \(x[k]\delta[n-k]\) in the input produces \(x[k]h[n-k]\) in the output, and you add them all up. <b>That sum is convolution</b> (§7). So for an LTI system, knowing \(h\) means knowing the response to <i>everything</i>.</div>
+
+<h3>The eigenfunction fact — the bridge to every transform</h3>
+<p>There's one input even more special than the impulse: the pure tone \(e^{j\omega t}\).</p>
+$$\text{input } e^{j\omega t}\ \longrightarrow\ \text{output } H(j\omega)\,e^{j\omega t}.$$
+<div class="key"><b>What this says, in words.</b> Feed a pure tone into an LTI system and it comes out as the <b>exact same tone</b>, only multiplied by a number \(H(j\omega)\). The system <i>cannot reshape</i> a pure tone — it can't turn a sine into a square wave. All it can do is make the tone <b>bigger/smaller</b> (the size of \(H(j\omega)\), the <i>magnitude response</i>) and <b>shift it in time</b> (the angle of \(H(j\omega)\), the <i>phase response</i>). <b>Why this matters so much:</b> if pure tones just get scaled, then the trick for <i>any</i> signal is — break it into tones (that's the Fourier transform), scale each one by \(H\), add them back. That turns hard convolution into easy multiplication. This single fact is why Fourier, Laplace, and Z transforms exist; it returns in Guides 2, 3, and 5.</div>
+
+<h3>Finding \(h[n]\) from an input/output table</h3>
+<p>Sample-final P3 hands you \(x[n]\) and \(y[n]\) and asks for \(h[n]\) (causal LTI). Since \(y=x*h\), you can peel off \(h\) one value at a time — <i>provided</i> \(x[0]\ne0\).</p>
+<div class="key"><b>Why \(x[0]\ne0\) matters.</b> Writing out the convolution, every equation has the unknown-of-that-step multiplied by \(x[0]\): \(y[0]=x[0]h[0]\), \(y[1]=x[0]h[1]+x[1]h[0]\), … To solve each step you divide by \(x[0]\) — which only works if \(x[0]\ne0\). (If \(x[0]=0\), the first equation becomes \(0=0\) and tells you nothing.) In exam problems \(x[0]\ne0\) is arranged on purpose, so the method always runs.</div>
+<div class="recipe"><h4>Solving recipe — deconvolve a short table</h4>
+<p>Use \(y[n]=\sum_k x[k]h[n-k]\) and causality (\(h[n]=0\) for \(n<0\)), then forward-substitute:</p>
+<ul>
+<li>\(h[0]=y[0]/x[0]\)</li>
+<li>\(h[1]=(y[1]-x[1]h[0])/x[0]\)</li>
+<li>\(h[n]=\dfrac{y[n]-\sum_{k=1}^{n}x[k]h[n-k]}{x[0]}\) — each step uses the \(h\)'s already found (like solving a triangular system top-down).</li>
+</ul>
+</div>
+
+<h2 id="conv">7. Convolution — what it is and why it's that formula</h2>
+<p>Convolution is the operation that produces a system's output: <b>CT</b> uses an integral, <b>DT</b> a sum.</p>
+$$y(t)=x(t)*h(t)=\int_{-\infty}^{\infty} x(\tau)\,h(t-\tau)\,d\tau,\qquad y[n]=x[n]*h[n]=\sum_{k=-\infty}^{\infty} x[k]\,h[n-k].$$
+<div class="key"><b>Where the formula comes from (don't memorize — understand).</b> From §6: the input is a stack of impulses \(\sum_k x[k]\delta[n-k]\); each impulse produces a shifted fingerprint \(x[k]\,h[n-k]\); summing over all of them gives \(y[n]=\sum_k x[k]h[n-k]\). That's literally the convolution sum. So convolution is just "<b>add up the system's fingerprint, shifted to each input sample and scaled by that sample.</b>" The \(h[n-k]\) is the fingerprint placed at position \(k\) (and reversed — see the flip explanation below).</div>
+
+<h3>How to actually compute it (DT)</h3>
+<p>Two equivalent hand methods. The fastest is the polynomial trick.</p>
+<div class="recipe"><h4>Method A — polynomial multiplication (fastest)</h4>
+<ol>
+<li>Turn each sequence into a polynomial using powers of \(z\) as position labels: \([1,2,3]\to 1+2z+3z^2\).</li>
+<li><b>Multiply the polynomials</b> like normal algebra.</li>
+<li>Read the coefficients of the product — those are \(y\).</li>
+</ol>
+<p class="small"><b>Why it works:</b> when you multiply, the coefficient of \(z^n\) collects every pair of terms whose position-labels add to \(n\) — that's exactly \(\sum_k x[k]h[n-k]\). The algebra does the convolution sum automatically, flip included.</p>
+</div>
+<div class="recipe"><h4>Method B — flip and slide (the graphical definition)</h4>
+<ol>
+<li><b>Flip</b> \(h\) left-to-right (this is the \(h[n-k]\) reversal).</li>
+<li><b>Slide</b> the flipped \(h\) across \(x\) one position at a time.</li>
+<li>At each position, multiply the overlapping numbers and add — that sum is one output sample.</li>
+</ol>
+<p class="small"><b>Why the flip?</b> The output at time \(n\) should pair the <i>freshest</i> input with the <i>freshest</i> part of the fingerprint \(h[0]\), and older input with later \(h\) values. Lining those up correctly means laying \(h\) down <b>backwards</b> relative to \(x\) — that reversal is the \(-k\) in \(h[n-k]\). Forgetting to flip gives correlation, not convolution.</p>
+</div>
+<div class="example"><h4>Worked method — \(x=[1,2,3]\), \(h=[1,1]\)</h4>
+<p style="text-align:center"><img src="conv_example.png" alt="convolution stem plots" style="max-width:100%;border:1px solid #ccc;border-radius:6px"></p>
+<p>Polynomial way: \((1+2z+3z^2)(1+z)=1+3z+5z^2+3z^3\Rightarrow y=[1,3,5,3]\) at \(n=0,1,2,3\). Check the middle: \(y[1]=x[0]h[1]+x[1]h[0]=1+2=3\). ✓ <b>Length check:</b> \(3+2-1=4\) values ✓.</p>
+</div>
+<div class="key"><b>Properties (all examinable), with what they mean physically:</b>
+<ul>
+<li><b>Commutative</b> \(x*h=h*x\): which one you call "signal" vs "system" doesn't change the result.</li>
+<li><b>Distributive</b> \(x*(h_1+h_2)=x*h_1+x*h_2\): <b>parallel</b> systems add their responses.</li>
+<li><b>Associative</b> \((x*h_1)*h_2=x*(h_1*h_2)\): <b>cascaded</b> systems combine into one whose \(h\) is \(h_1*h_2\).</li>
+<li><b>Identity</b> \(x*\delta=x\): convolving with an impulse does nothing (the impulse is the "1" of convolution); \(x*\delta[n-n_0]=x[n-n_0]\) just shifts.</li>
+<li><b>Convolution in time = multiplication in frequency</b> \(x*h\leftrightarrow X\cdot H\): the headline reason we bother with transforms — it turns this whole messy operation into a product.</li>
+<li><b>Length (DT, finite):</b> \(M+N-1\). Always sanity-check your answer's length.</li>
+</ul></div>
+
+<h3>CT convolution with exponentials/steps</h3>
+<p>For CT you usually integrate. The common exam case: \(x(t)=e^{-at}u(t)\) convolved with \(h(t)=e^{-bt}u(t)\).</p>
+<div class="recipe"><h4>Solving recipe — one-sided exponentials</h4>
+<ol>
+<li>Write \(y(t)=\int x(\tau)h(t-\tau)\,d\tau\). The two steps \(u(\tau)\) and \(u(t-\tau)\) force \(0\le\tau\le t\) (so \(y=0\) for \(t<0\)). <span class="small">(Why: \(u(\tau)\) needs \(\tau\ge0\); \(u(t-\tau)\) needs \(\tau\le t\).)</span></li>
+<li>Integrate \(\int_0^t e^{-a\tau}e^{-b(t-\tau)}\,d\tau\) over that finite range.</li>
+<li>\(a\ne b\): \(\dfrac{e^{-at}-e^{-bt}}{b-a}u(t)\). \(a=b\): \(t\,e^{-at}u(t)\).</li>
+</ol>
+<p class="small">On the real exam you'll usually avoid this integral: transform → multiply → invert (Guides 2, 5). Keep this as a check and for when they force the time-domain method.</p>
+</div>
+
+<h2 id="exam">8. Exam playbook</h2>
+<ul>
+<li><b>Yes/No properties:</b> run the 5 mechanical tests; only answer the ones you verified (\(\pm1\) scoring punishes guessing).</li>
+<li><b>Sketch \(x(at-b)\):</b> landmark-mapping — solve \(at-b=\) (old corner) for each landmark.</li>
+<li><b>Find \(h[n]\) from a table:</b> forward-substitute using \(y=x*h\) and causality (needs \(x[0]\ne0\)).</li>
+<li><b>Convolve two sequences:</b> polynomial multiply; check length \(=M+N-1\).</li>
+<li>Keep the <b>eigenfunction sentence</b> ("pure tone in → same tone scaled by \(H\)") loaded — it's the reason every later guide works.</li>
+</ul>
+<p class="small">Now try: sample-final <b>P2</b> (properties), <b>P3</b> (find \(h[n]\) from a table), and any DT-filter convolution. Do them before opening Guide 2.</p>
+
+<div class="nav" style="margin-top:30px"><a href="00_index.html">← Index</a> &nbsp;|&nbsp; <a href="02_fourier_series_transform.html">Next: Fourier Series &amp; Transform →</a></div>
+</body></html>

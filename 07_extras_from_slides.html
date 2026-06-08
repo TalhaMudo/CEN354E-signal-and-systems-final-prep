@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guide 7 — Extras Found in the Slides</title>
+<link rel="stylesheet" href="_style.css">
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['$$','$$']]}};</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.min.js"></script>
+</head><body>
+<div class="nav"><a href="00_index.html">← Index</a></div>
+<h1>Guide 7 — Extras Found in the Slides</h1>
+<p class="small">After a full visual pass through all 13 weeks of slides, these are the smaller topics, definitions, and named results your lecturer covered that weren't already spelled out in Guides 1–5. Each is exam-relevant. Organized by which guide it extends.</p>
+
+<div class="tocbox"><b>Contents</b>
+<ol>
+<li><a href="#g1">Extends Guide 1 — signals, systems, convolution</a></li>
+<li><a href="#g2">Extends Guide 2 — Fourier series &amp; transform</a></li>
+<li><a href="#g3">Extends Guide 3 — frequency response, filters, DFT</a></li>
+<li><a href="#g4">Extends Guide 4 — sampling</a></li>
+<li><a href="#g5">Extends Guide 5 — Laplace &amp; Z</a></li>
+<li><a href="#types">The "four types of Fourier transforms" master table</a></li>
+</ol>
+</div>
+
+<h2 id="g1">1. Extends Guide 1 — signals, systems, convolution</h2>
+
+<h3>Even/odd decomposition theorem</h3>
+<p>Any signal splits uniquely into an even part and an odd part:</p>
+$$x(t)=x_e(t)+x_o(t),\quad x_e(t)=\tfrac12[x(t)+x(-t)],\quad x_o(t)=\tfrac12[x(t)-x(-t)].$$
+<p>Even means \(x(-t)=x(t)\) (mirror-symmetric); odd means \(x(-t)=-x(t)\). Same formulas in DT with \(n\). This matters because even signals have <b>cosine-only</b> Fourier content and odd signals have <b>sine-only</b> content (Guide 2).</p>
+
+<h3>Energy vs. power signals</h3>
+<table>
+<tr><th></th><th>Energy</th><th>Power</th></tr>
+<tr><td>CT definition</td><td>\(E=\int_{-\infty}^{\infty}|x(t)|^2dt\)</td><td>\(P=\lim_{T\to\infty}\tfrac1{T}\int_{-T/2}^{T/2}|x(t)|^2dt\)</td></tr>
+<tr><td>DT definition</td><td>\(E=\sum_n |x[n]|^2\)</td><td>\(P=\lim_{N\to\infty}\tfrac1{2N+1}\sum_{-N}^{N}|x[n]|^2\)</td></tr>
+</table>
+<div class="key"><b>Classification rule:</b> if \(E\) is finite (and so \(P=0\)) → <b>energy signal</b> (e.g. a decaying pulse). If \(E=\infty\) but \(P\) is finite and nonzero → <b>power signal</b> (e.g. any periodic signal, like a sinusoid). A signal can be neither, but never both.</div>
+
+<h3>Fundamental period of a sum of sinusoids</h3>
+<div class="recipe"><h4>Solving recipe</h4>
+<p>For \(x(t)=\cos(\omega_1 t)+\cos(\omega_2 t)+\dots\), each term has period \(T_i=2\pi/\omega_i\). The combined signal is periodic only if all \(T_i\) share a common multiple; the fundamental period is the <b>least common multiple</b> of the individual periods (equivalently, \(\omega_0=\gcd(\omega_1,\omega_2,\dots)\)). In DT, \(x[n]\) is periodic only if each \(\Omega_i/2\pi\) is rational; \(N_0=\mathrm{lcm}\) of the individual sample-periods. <span class="small">(This is exactly sample-final P7's "find \(N_0\)" step.)</span></p>
+</div>
+<div class="example"><h4>Worked method</h4>
+<p>\(x(t)=\cos(6\pi t)+\cos(8\pi t)\): periods \(T_1=\tfrac{2\pi}{6\pi}=\tfrac13\), \(T_2=\tfrac{2\pi}{8\pi}=\tfrac14\). LCM of \(\tfrac13,\tfrac14\) is \(1\) (smallest \(T\) that is an integer multiple of both). So fundamental period \(T_0=1\) s, \(\omega_0=2\pi\). The harmonics present are the 3rd and 4th of \(\omega_0\).</p>
+</div>
+
+<h3>Building signals from unit steps; derivative of a jump</h3>
+<p>A piecewise-constant/linear signal is written as a sum of shifted steps (and ramps). Example shape from the slides:</p>
+$$x(t)=u(t+1)+2u(t)-u(t-1)-u(t-2)-u(t-3).$$
+<p>Read it as: jump up by 1 at \(t=-1\), up by 2 at \(t=0\), down by 1 at each of \(t=1,2,3\). <b>Derivative rule:</b> differentiating a signal with a jump of height \(h\) at \(t_0\) produces an <b>impulse</b> \(h\,\delta(t-t_0)\) there. So \(\frac{d}{dt}\) of a staircase is a train of impulses at the steps.</p>
+
+<h3>Invertibility (a system property)</h3>
+<p>A system is <b>invertible</b> if distinct inputs always give distinct outputs — i.e. you can recover \(x\) from \(y\). Equivalent for LTI: there exists an inverse system \(h_{inv}\) with \(h*h_{inv}=\delta\). Example of <b>non</b>-invertible: \(y[n]=x^2[n]\) (you lose the sign), or any system that maps different inputs to the same output. This is the 6th property to be ready for alongside linear/TI/causal/memoryless/stable.</p>
+
+<h3>Convolution as a matrix (Toeplitz) and circular convolution</h3>
+<p><b>Matrix form:</b> \(y=x*h\) can be written \(y=Hx\) where \(H\) is a <b>Toeplitz matrix</b> (each row is \(h\) shifted by one). Useful for seeing convolution as a linear operator and for the deblurring/deconvolution homework.</p>
+<p><b>Circular (periodic) convolution:</b> when sequences are treated as periodic (length \(N\)), the convolution wraps around: \(y[n]=\sum_{k=0}^{N-1}x[k]\,h[(n-k)\bmod N]\). <b>Key fact:</b> the DFT turns <i>circular</i> convolution into multiplication — \(\mathrm{DFT}\{x \circledast h\}=X[k]H[k]\). (Ordinary linear convolution needs zero-padding before using the DFT, else you get wrap-around errors.)</p>
+
+<h2 id="g2">2. Extends Guide 2 — Fourier series &amp; transform</h2>
+
+<h3>Dirichlet conditions (when a Fourier series/transform exists)</h3>
+<p>A periodic signal has a convergent Fourier series if, over one period, it: (1) is absolutely integrable \(\int_{T_0}|x|\,dt<\infty\); (2) has a finite number of maxima/minima; (3) has a finite number of finite discontinuities. Almost every physical signal satisfies these — it's the "fine print" guaranteeing the series works.</p>
+
+<h3>Gibbs phenomenon</h3>
+<p>When you reconstruct a signal with a <b>discontinuity</b> (like a square wave) from a <b>finite</b> number of harmonics, the partial sum <b>overshoots</b> near the jump by about <b>9%</b>, and this overshoot doesn't go away as you add more terms (it just gets narrower). That ringing near edges is the Gibbs phenomenon. <span class="small">Note: a <i>discrete</i>-time periodic signal with period \(N\) needs only \(N\) coefficients and reconstructs <b>exactly</b> — no Gibbs.</span></p>
+
+<h3>Parseval's theorem (energy/power in the spectrum)</h3>
+<p>Energy/power is the same whether you compute it in time or frequency:</p>
+$$\text{(periodic)}\;\; \frac1{T_0}\int_{T_0}|x(t)|^2dt=\sum_k |a_k|^2,\qquad \text{(aperiodic)}\;\; \int|x(t)|^2dt=\frac1{2\pi}\int|X(\omega)|^2d\omega.$$
+<p>Used to find average power by summing \(|a_k|^2\) (sample-final P6/P15 style — much easier than integrating in time).</p>
+
+<h3>Hermitian (conjugate) symmetry of real signals</h3>
+<p>If \(x(t)\) is <b>real</b>, its spectrum satisfies \(X(-\omega)=X^*(\omega)\). Consequences: <b>magnitude \(|X(\omega)|\) is even</b>, <b>phase is odd</b>, the real part is even and the imaginary part is odd. This is why you only ever sketch \(\omega\ge0\) and mirror — and why real-signal spectra always come in symmetric \(\pm\omega\) pairs.</p>
+
+<h3>Uncertainty principle (time–frequency trade-off)</h3>
+<p>A signal cannot be both narrow in time and narrow in frequency. Narrow/brief in time ⇒ wide in frequency (a click is broadband); wide/long in time ⇒ narrow in frequency (a sustained tone is a sharp spike). Formally the time-width × frequency-width has a lower bound. This underlies the rect↔sinc pair and the STFT window trade-off (Guide 3).</p>
+
+<h3>Even/odd → cosine/sine-only; rectified waves</h3>
+<p>An <b>even</b> periodic signal has a cosine-only series (real \(a_k\)); an <b>odd</b> one has sine-only (imaginary \(a_k\)). Two named examples the lecturer worked: the <b>full-wave rectified</b> cosine and the <b>half-wave rectified</b> cosine — both standard "find the Fourier series" exercises; expect to set up the \(a_k\) integral over the rectified shape.</p>
+
+<h2 id="g3">3. Extends Guide 3 — frequency response, filters, DFT</h2>
+
+<h3>FFT — Fast Fourier Transform</h3>
+<p>The FFT is an <b>algorithm</b> (not a different transform) that computes the \(N\)-point DFT in \(O(N\log N)\) operations instead of \(O(N^2)\), using <b>decimation in time</b> (split into even/odd-indexed samples recursively). Same output as the DFT — just fast. It's why real-time spectral analysis is possible.</p>
+
+<h3>STFT and window functions</h3>
+<p>The <b>Short-Time Fourier Transform</b> takes the DFT of <b>short windowed chunks</b> of a signal as it slides along, giving a time–frequency picture (a spectrogram) — it shows <i>which frequencies occur when</i>. You multiply the signal by a <b>window</b> (Hann, Hamming) before each DFT to reduce edge artifacts (spectral leakage). Trade-off (from the uncertainty principle): a short window → good time resolution but poor frequency resolution, and vice-versa.</p>
+
+<h3>2D DFT &amp; image filtering (frequency domain)</h3>
+<div class="key">In the 2D DFT image (spectrum), the <b>center = low frequencies</b> (smooth areas, overall brightness) and the <b>edges/corners = high frequencies</b> (edges, fine detail, noise). So:
+<ul>
+<li><b>Lowpass</b> (keep center, zero the outside) → <b>blurs/smooths</b> the image.</li>
+<li><b>Highpass</b> (keep outside, zero the center) → keeps <b>edges</b>, removes smooth regions.</li>
+</ul>
+Filtering an image = multiply its 2D DFT by a mask, then inverse-transform.</div>
+
+<h3>Recursive (IIR) vs non-recursive (FIR); N-point averager; non-linear filters</h3>
+<p><b>Non-recursive = FIR</b> (output from inputs only, e.g. the <b>N-point averager</b> \(y[n]=\tfrac1N\sum_{k=0}^{N-1}x[n-k]\), a lowpass/smoother). <b>Recursive = IIR</b> (uses past outputs \(y[n-k]\), e.g. the first-order recursive filter \(y[n]=\alpha y[n-1]+(1-\alpha)x[n]\)). <b>Non-linear filters</b> (the lecturer's example: the <b>median filter</b>) aren't LTI — they can't be described by a single \(h\) or \(H\); median filtering is great for removing salt-and-pepper noise while keeping edges.</p>
+
+<h2 id="g4">4. Extends Guide 4 — sampling</h2>
+
+<h3>Reconstruction methods (how you rebuild \(x(t)\) from samples)</h3>
+<table>
+<tr><th>Method</th><th>What it does</th><th>Quality</th></tr>
+<tr><td><b>Zero-order hold (ZOH)</b></td><td>holds each sample constant until the next → a staircase</td><td>crude; introduces high-freq error (needs a smoothing filter after)</td></tr>
+<tr><td><b>First-order hold</b></td><td>linear interpolation — connect samples with straight lines</td><td>better, still approximate</td></tr>
+<tr><td><b>Ideal (sinc) interpolation</b></td><td>ideal LPF; each sample becomes a sinc, all summed</td><td>perfect (if sampled above Nyquist) but non-causal</td></tr>
+</table>
+
+<h3>Three sampling cases &amp; "folding"</h3>
+<ul>
+<li><b>Case 1 — oversampling</b> (\(\omega_s>2\omega_B\)): copies don't touch, perfect recovery.</li>
+<li><b>Case 2 — aliasing by undersampling</b> (\(\omega_s<2\omega_B\)): copies overlap; high frequencies masquerade as low.</li>
+<li><b>Case 3 — folding</b>: a specific aliasing effect where a frequency just above \(\omega_s/2\) reflects ("folds") back to \(\omega_s-f\). The "folding frequency" is \(\omega_s/2\). (Why a too-high tone can come back as a lower pitch.)</li>
+</ul>
+
+<h3>Decimation, interpolation, anti-aliasing filter</h3>
+<p><b>Decimation (downsampling):</b> keep every \(M\)-th sample → lowers the rate. You must <b>lowpass-filter first</b> (anti-aliasing) or you'll alias. <b>Interpolation (upsampling):</b> insert zeros between samples then lowpass-filter to fill them in → raises the rate. <b>Anti-aliasing filter:</b> a lowpass filter applied <i>before</i> sampling that removes content above \(\omega_s/2\) so aliasing can't happen. (In images, aliasing shows up as <b>Moiré patterns</b>.) CD playback uses these: oversample, decimate, interpolate.</p>
+
+<h2 id="g5">5. Extends Guide 5 — Laplace &amp; Z</h2>
+
+<h3>Initial- and final-value theorems</h3>
+$$x(0^+)=\lim_{s\to\infty} sX(s)\quad(\text{initial value}),\qquad \lim_{t\to\infty}x(t)=\lim_{s\to 0} sX(s)\quad(\text{final value}).$$
+<p>The <b>final-value theorem only holds if the system is stable</b> (all poles in the LHP / the limit exists). Handy as a quick check on your Laplace algebra without fully inverting.</p>
+
+<h3>Unilateral (one-sided) transforms &amp; initial conditions</h3>
+<p>The <b>unilateral</b> Laplace/Z transform integrates/sums from \(0\) (not \(-\infty\)), and its differentiation property <b>keeps the initial conditions</b>: \(\mathcal L\{x'(t)\}=sX(s)-x(0^-)\) (and \(\mathcal L\{x''\}=s^2X-sx(0)-x'(0)\)). This is what you use to solve a differential equation <b>with given initial conditions</b> (a transient response), as opposed to the bilateral version used for the steady transfer function.</p>
+
+<h3>Inverse Z by power series (long division)</h3>
+<div class="recipe"><h4>Alternative to partial fractions</h4>
+<p>If you just need the first few values of \(x[n]\), do <b>long division</b> of the numerator by the denominator (in powers of \(z^{-1}\)). The quotient's coefficients are \(x[0], x[1], x[2],\dots\) directly. Fast when you only need a handful of samples or the closed form is messy.</p>
+</div>
+<div class="example"><h4>Worked method</h4>
+<p>\(X(z)=\dfrac{1}{1-\tfrac12 z^{-1}}\). Long-divide: \(1\div(1-\tfrac12 z^{-1})=1+\tfrac12 z^{-1}+\tfrac14 z^{-2}+\dots\). So \(x[n]=(\tfrac12)^n u[n]\) — read straight off the coefficients, matching the table pair.</p>
+</div>
+
+<h3>Frequency response from \(H(z)\) / \(H(s)\) — the geometric (pole-zero) method</h3>
+<p>To get the magnitude response, evaluate the transfer function on the <b>unit circle</b> \(z=e^{j\Omega}\) (DT) or the <b>\(j\omega\)-axis</b> \(s=j\omega\) (CT). Geometrically:</p>
+$$|H(e^{j\Omega})|=\frac{\prod(\text{distances from } e^{j\Omega}\text{ to each zero})}{\prod(\text{distances from } e^{j\Omega}\text{ to each pole})}.$$
+<p>So as the evaluation point on the unit circle passes <b>near a pole</b>, the magnitude <b>peaks</b> (a resonance); passing <b>near a zero</b>, it <b>dips</b> (a null). This lets you sketch \(|H|\) just from the pole-zero plot — poles pull the response up, zeros push it down.</p>
+
+<h3>PID control (context)</h3>
+<p>A <b>PID controller</b> combines Proportional + Integral + Derivative action: \(u(t)=K_p e + K_i\!\int e\,dt + K_d \frac{de}{dt}\). In the Laplace domain its transfer function is \(K_p + \tfrac{K_i}{s} + K_d s\). Mentioned as an application of transforms to control systems; understand the idea, but it's unlikely to be a full written-exam problem.</p>
+
+<h2 id="types">6. The "four types of Fourier transforms" master table</h2>
+<p>Your lecturer's organizing summary — which transform applies depends on whether the signal is continuous/discrete and periodic/aperiodic:</p>
+<table>
+<tr><th></th><th>Aperiodic in time</th><th>Periodic in time</th></tr>
+<tr><td><b>Continuous-time</b></td><td><b>Fourier Transform</b> — continuous, aperiodic spectrum \(X(\omega)\)</td><td><b>Fourier Series</b> — discrete spectrum (coeffs \(a_k\))</td></tr>
+<tr><td><b>Discrete-time</b></td><td><b>DTFT</b> — continuous, \(2\pi\)-periodic spectrum \(X(\Omega)\)</td><td><b>DFT / DTFS</b> — discrete <i>and</i> periodic spectrum \(X[k]\)</td></tr>
+</table>
+<div class="key"><b>The pattern to memorise:</b> <b>periodic in one domain ⇒ discrete in the other</b>, and <b>discrete in one domain ⇒ periodic in the other</b>. (Periodic-time → discrete-frequency; discrete-time → periodic-frequency.) The DFT is the corner where the signal is both discrete and periodic, so its spectrum is too — that's why it's the only one a computer can handle directly. Laplace (CT) and Z (DT) are the further generalizations that add the decay dimension (Guide 5).</div>
+
+<div class="nav" style="margin-top:30px"><a href="00_index.html">← Index</a></div>
+</body></html>

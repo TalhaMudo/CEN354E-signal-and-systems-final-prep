@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guide 5 — Laplace & Z-Transform</title>
+<link rel="stylesheet" href="_style.css">
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['$$','$$']]}};</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.min.js"></script>
+</head><body>
+<div class="nav"><a href="00_index.html">← Index</a> &nbsp;|&nbsp; <a href="04_sampling_modulation.html">← Guide 4</a> &nbsp;|&nbsp; <a href="06_cheat_sheet.html">Next: Cheat Sheet →</a></div>
+<h1>Guide 5 — Laplace &amp; Z-Transform (ROC &amp; Stability)</h1>
+<p class="small">Weeks 11 &amp; 13 — the single biggest block of points on the final. Written to teach: every rule (ROC, causality, stability) has a "why it works" box, because these are exactly the rules people memorize wrong. Take your time here.</p>
+
+<div class="tocbox"><b>Contents</b>
+<ol>
+<li><a href="#why">Why Laplace/Z exist (beyond Fourier)</a></li>
+<li><a href="#laplace">The Laplace transform &amp; pairs</a></li>
+<li><a href="#z">The Z-transform &amp; pairs</a></li>
+<li><a href="#roc">The ROC — and why it decides everything</a></li>
+<li><a href="#stab">Causality &amp; stability — and why those rules</a></li>
+<li><a href="#pz">Pole-zero diagrams &amp; the 3 ROCs</a></li>
+<li><a href="#diffeq">Difference eq ⇄ \(H(z)\) ⇄ block diagram</a></li>
+<li><a href="#output">Output \(y[n]\) by partial fractions</a></li>
+<li><a href="#exam">Exam playbook</a></li>
+</ol>
+</div>
+
+<h2 id="why">1. Why these transforms exist</h2>
+<div class="key"><b>The problem with Fourier.</b> The Fourier transform only converges for <b>stable</b> signals (the integral/sum has to settle down). But many real systems are unstable or growing, and we still need to analyze them. Laplace (CT) and Z (DT) fix this by adding a <b>decay/growth knob</b>:
+$$s=\sigma+j\omega\ (\text{Laplace}),\qquad z=re^{j\Omega}\ (\text{Z}).$$
+The extra \(\sigma\) (or radius \(r\)) multiplies the signal by \(e^{-\sigma t}\) (or \(r^{-n}\)) <i>before</i> transforming, which can force a growing signal to settle so the integral converges. Fourier is the special case on the imaginary axis (\(s=j\omega\)) / unit circle (\(|z|=1\)). The price of this extra power: you must say <b>where</b> it converges — the Region of Convergence.</div>
+
+<h2 id="laplace">2. The Laplace transform</h2>
+$$X(s)=\int_{-\infty}^{\infty} x(t)e^{-st}\,dt.$$
+<table>
+<tr><th>\(x(t)\)</th><th>\(X(s)\)</th><th>ROC</th></tr>
+<tr><td>\(\delta(t)\)</td><td>\(1\)</td><td>all \(s\)</td></tr>
+<tr><td>\(e^{-at}u(t)\)</td><td>\(\dfrac{1}{s+a}\)</td><td>\(\operatorname{Re}\{s\}>-a\) (right-sided)</td></tr>
+<tr><td>\(-e^{-at}u(-t)\)</td><td>\(\dfrac{1}{s+a}\)</td><td>\(\operatorname{Re}\{s\}<-a\) (left-sided)</td></tr>
+<tr><td>\(t e^{-at}u(t)\)</td><td>\(\dfrac{1}{(s+a)^2}\)</td><td>\(\operatorname{Re}\{s\}>-a\)</td></tr>
+</table>
+<p>Same diff-eq → \(H(s)\) → \(h(t)\) pipeline as Guide 2, with \(s\) replacing \(j\omega\): \(\frac{d^n}{dt^n}\to s^n\), then partial fractions.</p>
+<div class="example"><h4>Worked Laplace — and why the ROC changes the answer</h4>
+<p>Causal system \(y''+y'-2y=x\). Transform: \((s^2+s-2)Y=X\Rightarrow H(s)=\frac{1}{(s+2)(s-1)}=\frac{-1/3}{s+2}+\frac{1/3}{s-1}\).</p>
+<div class="key"><b>Why the same \(H(s)\) gives different \(h(t)\).</b> Each term \(\frac{1}{s+a}\) can invert two ways: right-sided \(e^{-at}u(t)\) (ROC to the right of the pole) or left-sided \(-e^{-at}u(-t)\) (ROC to the left). Which one is correct depends on the ROC you're told to use:
+<ul>
+<li><b>Causal</b> (ROC \(\operatorname{Re}\{s\}>1\), right of both poles): both terms right-sided → \(h(t)=-\tfrac13 e^{-2t}u(t)+\tfrac13 e^{t}u(t)\). The \(e^{t}\) grows → this causal version is <b>unstable</b>.</li>
+<li><b>Stable</b> (ROC must include the \(j\omega\)-axis, so \(-2<\operatorname{Re}\{s\}<1\)): the \(s=1\) pole is now to the <i>right</i> of the ROC → its term becomes left-sided → \(h(t)\) is two-sided (and stable).</li>
+</ul>
+One algebraic \(H(s)\), different \(h(t)\) per ROC — that choice <b>is</b> the problem.</div></p>
+</div>
+
+<h2 id="z">3. The Z-transform</h2>
+$$X(z)=\sum_{n=-\infty}^{\infty} x[n]\,z^{-n}.$$
+<table>
+<tr><th>\(x[n]\)</th><th>\(X(z)\)</th><th>ROC</th></tr>
+<tr><td>\(\delta[n]\)</td><td>\(1\)</td><td>all \(z\)</td></tr>
+<tr><td>\(\alpha^n u[n]\)</td><td>\(\dfrac{1}{1-\alpha z^{-1}}\)</td><td>\(|z|>|\alpha|\) (right-sided / causal)</td></tr>
+<tr><td>\(-\alpha^n u[-n-1]\)</td><td>\(\dfrac{1}{1-\alpha z^{-1}}\)</td><td>\(|z|<|\alpha|\) (left-sided)</td></tr>
+<tr><td>\(\delta[n-n_0]\)</td><td>\(z^{-n_0}\)</td><td>all \(z\) (except \(0/\infty\))</td></tr>
+</table>
+<div class="key"><b>Why a delay becomes \(z^{-n_0}\) (the most-used move).</b> In the definition, replacing \(x[n]\) by \(x[n-n_0]\) and re-indexing pulls out a factor \(z^{-n_0}\). So <b>each delay of one sample = one factor of \(z^{-1}\)</b>. This is what turns a difference equation (full of delays) into an algebraic equation in \(z^{-1}\) — the key to everything in §7.</div>
+<div class="key"><b>Same fraction, opposite ROCs.</b> \(\alpha^n u[n]\) (right-sided) and \(-\alpha^n u[-n-1]\) (left-sided) have the <b>identical</b> algebraic transform \(\frac{1}{1-\alpha z^{-1}}\) but opposite ROCs. <b>Why:</b> the same closed-form sums to that fraction in two different regions of \(z\) — one where the right-sided geometric series converges (\(|z|>|\alpha|\)), one where the left-sided one does (\(|z|<|\alpha|\)). So \(X(z)\) <i>alone</i> doesn't determine \(x[n]\); you need the ROC too. Every Z problem hinges on this.</div>
+
+<h2 id="roc">4. The ROC — and why it decides everything</h2>
+<p>The ROC is the set of \(z\) (or \(s\)) where the transform sum/integral actually converges. The rules — each with its reason:</p>
+<div class="key">
+<ul>
+<li><b>The ROC is a ring</b> (annulus) in the \(z\)-plane / a vertical strip in the \(s\)-plane. <i>Why:</i> convergence depends only on the magnitude \(|z|=r\) (or \(\operatorname{Re}\{s\}=\sigma\)), so the boundary is a circle (or vertical line).</li>
+<li><b>The ROC never contains a pole.</b> <i>Why:</i> a pole is exactly where \(X\) blows up to infinity — the transform can't converge there.</li>
+<li><b>Right-sided (causal) ⇒ outside the outermost pole</b> \(|z|>p_{\max}\). <i>Why:</i> a right-sided signal \(\alpha^n u[n]\) converges when \(|z|>|\alpha|\); with several poles, you need to be outside the biggest one for all of them to converge.</li>
+<li><b>Left-sided ⇒ inside the innermost pole</b> \(|z|<p_{\min}\). (Mirror reasoning.)</li>
+<li><b>Two-sided ⇒ a ring between two poles.</b></li>
+<li><b>Stable ⇒ the ROC includes the unit circle \(|z|=1\)</b> (Laplace: the \(j\omega\)-axis). <i>Why:</i> stability means the Fourier transform exists, and Fourier lives <i>on</i> the unit circle / imaginary axis — so that contour must be inside the region where things converge.</li>
+</ul>
+</div>
+
+<h2 id="stab">5. Causality &amp; stability — and why those rules</h2>
+<div class="recipe"><h4>Solving recipe — is it stable / causal?</h4>
+<ol>
+<li><b>Find the poles</b> (roots of the denominator of \(H(z)\)).</li>
+<li><b>Causal?</b> iff ROC is \(|z|>p_{\max}\) (outside the outermost pole).</li>
+<li><b>Stable?</b> iff the ROC contains the unit circle.</li>
+<li><b>Causal AND stable</b> (the usual ask) ⇒ ROC \(=|z|>p_{\max}\) <i>and</i> that ring contains \(|z|=1\) ⇒ <b>every pole inside the unit circle</b> (\(|p_k|<1\)). Laplace: <b>every pole in the left half-plane</b> (\(\operatorname{Re}\{p_k\}<0\)).</li>
+</ol>
+</div>
+<div class="key"><b>Why "causal + stable = all poles inside the unit circle."</b> Causal forces the ROC <i>outward</i> (\(|z|>p_{\max}\)). Stable forces the ROC to <i>contain the unit circle</i>. The only way the region "outside the outermost pole" can also contain \(|z|=1\) is if the outermost pole is already inside the unit circle — i.e. all poles satisfy \(|p|<1\). The two requirements squeeze together to exactly that condition. (Laplace version: causal pushes ROC right, stable needs the \(j\omega\)-axis in it → all poles left of it → LHP.)</div>
+<div class="example"><h4>Worked (warm-up Z Q1 structure)</h4>
+<p>Causal system, poles at \(z=\tfrac13\) and \(z=-\tfrac23\). Causal ⇒ ROC \(=|z|>\tfrac23\) (outside the outermost, \(p_{\max}=\tfrac23\)). Does that contain \(|z|=1\)? Yes (\(\tfrac23<1\)) ⇒ <b>stable</b>. Both poles inside the unit circle — consistent.</p></div>
+<div class="trap"><h4>Trap</h4>"Causal" and "stable" are <b>separate</b> questions, both answered by the ROC. A system can be causal-but-unstable (pole outside the unit circle, ROC outside it) or stable-but-non-causal. Always state the ROC, because the inverse transform depends on it.</div>
+
+<h2 id="pz">6. Pole-zero diagrams &amp; the 3 ROCs</h2>
+<p>Plot zeros as ○ and poles as ✕ in the \(z\)-plane, with the unit circle as reference. For a given \(X(z)\) with several poles there are <b>multiple valid signals</b>, one per legal ROC (warm-up Z Q2):</p>
+<p style="text-align:center"><img src="roc_three.png" alt="three ROC choices for the same poles" style="max-width:100%;border:1px solid #ccc;border-radius:6px"></p>
+<div class="key"><b>Why three choices.</b> The distinct pole radii cut the plane into rings. Each ring is a valid ROC and gives a different signal: <b>outside</b> the outermost (right-sided), <b>inside</b> the innermost (left-sided), or the <b>ring between</b> (two-sided). Only the one whose ring contains the unit circle is stable. So one \(X(z)\) → up to three different \(x[n]\), and the problem tells you which (by "causal" or "stable") to pick.</div>
+<div class="recipe"><h4>Solving recipe — pole-zero &amp; possible ROCs</h4>
+<ol>
+<li>Factor \(X(z)\); mark zeros ○, poles ✕. Watch for <b>pole-zero cancellation</b> (a pole and zero at the same spot cancel — warm-up Z Q2 cancels at \(-\tfrac12\)).</li>
+<li>The pole radii define the rings → each is a possible ROC.</li>
+<li>For each: right-sided (out) / left-sided (in) / two-sided (between); state whether it contains the unit circle ⇒ stable or not.</li>
+</ol>
+</div>
+
+<h2 id="diffeq">7. Difference equation ⇄ \(H(z)\) ⇄ block diagram</h2>
+<p>Three representations of one DT system; convert freely (warm-up Z Q1 &amp; Q3, sample-final P1/P4).</p>
+<div class="key"><b>Why transforming a difference equation gives \(H(z)\).</b> Each delay \(x[n-k]\) becomes \(z^{-k}X\) (§3). So the whole difference equation — a mess of delays — becomes a polynomial equation in \(z^{-1}\). Collect and divide: \(H(z)=Y/X\), a ratio of polynomials. The denominator's roots are the poles; the numerator's roots are the zeros.</div>
+<div class="example"><h4>Worked method</h4>
+<p>\(y[n]+\tfrac13 y[n-1]-\tfrac29 y[n-2]=x[n]-\tfrac98 x[n-1]\). Transform:
+$$Y(1+\tfrac13 z^{-1}-\tfrac29 z^{-2})=X(1-\tfrac98 z^{-1})\Rightarrow H(z)=\frac{1-\tfrac98 z^{-1}}{(1+\tfrac23 z^{-1})(1-\tfrac13 z^{-1})}.$$
+Poles \(z=-\tfrac23,\tfrac13\); zero \(z=\tfrac98\). (Roots verified numerically.)</p>
+</div>
+<div class="recipe"><h4>\(H(z)\) → difference equation → block diagram</h4>
+<ol>
+<li>Cross-multiply \(Y\cdot D(z^{-1})=X\cdot N(z^{-1})\).</li>
+<li>Inverse-transform: each \(z^{-k}\) is a delay by \(k\). Solve for \(y[n]\).</li>
+<li><b>Block diagram:</b> \(z^{-1}\) blocks for delays, multipliers for coefficients, adders to sum. Feedback paths come from the \(y[n-k]\) (denominator) terms; feed-forward from the \(x[n-k]\) (numerator) terms.</li>
+</ol>
+</div>
+<div class="trap"><h4>Trap — range of \(K\) for stability (sample-final P1/P2)</h4>Given a block diagram with gain \(K\): trace the loop to get \(H(z)\), find the pole(s) <b>as a function of \(K\)</b>, then impose \(|\text{pole}|<1\) for every pole. That inequality is the allowed range of \(K\). (Why: causal+stable needs all poles inside the unit circle — §5.)</div>
+
+<h2 id="output">8. Output \(y[n]\) by partial fractions</h2>
+<p>To find a system's output to an input (warm-up Z question):</p>
+<div class="recipe"><h4>Solving recipe</h4>
+<ol>
+<li>Find \(H(z)\) (with its ROC) and \(X(z)\) (with <b>its</b> ROC — depends on whether the input is right- or left-sided).</li>
+<li>\(Y(z)=H(z)X(z)\). The output ROC is the <b>intersection</b> \(\text{ROC}_H\cap\text{ROC}_X\). <span class="small">(Why intersect: \(Y\) only converges where <i>both</i> factors converge.)</span></li>
+<li>Partial-fraction \(Y(z)\) into terms \(\frac{A}{1-pz^{-1}}\).</li>
+<li><b>Invert each term according to the intersected ROC:</b> if that pole is on the inner edge of the ring use right-sided \(Ap^n u[n]\); if on the outer edge use left-sided \(-Ap^n u[-n-1]\).</li>
+</ol>
+</div>
+<div class="example"><h4>Worked method (warm-up Z structure)</h4>
+<p>\(H(z)=\frac{0.5z^{-1}}{1-0.5z^{-1}}\), causal ⇒ ROC \(|z|>0.5\). Input left-sided \(x[n]=(-0.9)^n u[-n-1]\) ⇒ \(X(z)=\frac{-1}{1+0.9z^{-1}}\), ROC \(|z|<0.9\). Then \(\text{ROC}_Y=0.5<|z|<0.9\) (a ring). Partial-fraction, then: the pole at \(0.5\) is the inner edge → right-sided (\(u[n]\)); the pole at \(0.9\) is the outer edge → left-sided (\(u[-n-1]\)). The ROC <b>tells you which way to invert each term</b>, giving a two-sided \(y[n]\). The method is the point; plug in your own \(A,B\).</p>
+</div>
+
+<h2 id="exam">9. Exam playbook</h2>
+<ul>
+<li><b>Diff-eq → \(H(z)\):</b> \(z^{-k}\) per delay; factor for poles/zeros.</li>
+<li><b>ROC &amp; stability:</b> right-sided ⇒ outside outermost pole; stable ⇒ ROC ∋ unit circle; causal+stable ⇒ all poles inside unit circle (LHP for Laplace).</li>
+<li><b>Pole-zero + ROCs:</b> factor, mark ○/✕, watch cancellations; list each ring as right/left/two-sided with stability.</li>
+<li><b>Range of \(K\):</b> pole(s) as function of \(K\), impose \(|p|<1\).</li>
+<li><b>Output \(y[n]\):</b> \(Y=HX\), intersect ROCs, partial fractions, invert each term per the ROC.</li>
+<li><b>Always state the ROC</b> — required for a complete answer, and it dictates the inverse.</li>
+</ul>
+<p class="small">Now try: all the warm-up "Sample Questions – Z-Transform" and the Laplace question, plus sample-final P1 (causal+stable range of \(a\)), the Z closed-form, the DT-stability range of \(K\), and P4 (design \(b_0,a_1\)).</p>
+
+<div class="nav" style="margin-top:30px"><a href="00_index.html">← Index</a> &nbsp;|&nbsp; <a href="06_cheat_sheet.html">Next: Master Cheat Sheet →</a></div>
+</body></html>

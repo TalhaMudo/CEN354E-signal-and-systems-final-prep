@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guide 2 — Fourier Series & Fourier Transform</title>
+<link rel="stylesheet" href="_style.css">
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['$$','$$']]}};</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.min.js"></script>
+</head><body>
+<div class="nav"><a href="00_index.html">← Index</a> &nbsp;|&nbsp; <a href="01_signals_systems_convolution.html">← Guide 1</a> &nbsp;|&nbsp; <a href="03_frequency_response_filters.html">Next: Filters →</a></div>
+<h1>Guide 2 — Fourier Series &amp; Fourier Transform</h1>
+<p class="small">Weeks 5–9. The biggest toolbox on the final. Written to teach: every method has a "why it works" box. The one idea threading through everything — <b>any signal is a sum of pure tones, and tones are the thing LTI systems just scale</b>.</p>
+
+<div class="tocbox"><b>Contents</b>
+<ol>
+<li><a href="#idea">The one idea behind all of it</a></li>
+<li><a href="#fs">Fourier series — periodic signals</a></li>
+<li><a href="#ft">The Fourier transform — and why it's the series with \(T_0\to\infty\)</a></li>
+<li><a href="#pairs">Transform pairs to know cold</a></li>
+<li><a href="#props">The properties table — and why each property holds</a></li>
+<li><a href="#diffeq">Finding \(H(j\omega)\) from a differential equation</a></li>
+<li><a href="#partial">Inverting by partial fractions → \(h(t)\)</a></li>
+<li><a href="#dtft">DTFT — the discrete version</a></li>
+<li><a href="#exam">Exam playbook</a></li>
+</ol>
+</div>
+
+<h2 id="idea">1. The one idea behind all of it</h2>
+<div class="key"><b>Read this first — everything else hangs on it.</b> From Guide 1: an LTI system can't reshape a pure tone \(e^{j\omega t}\); it only <b>scales</b> it by \(H(j\omega)\). So if we could write <i>any</i> signal as a <b>sum of pure tones</b>, then pushing it through a system would be easy — just scale each tone by \(H\) and add them back. <b>Fourier analysis is exactly the machine that breaks a signal into its tones.</b> Fourier <i>series</i> does it for periodic signals; the Fourier <i>transform</i> does it for non-periodic ones. That's the entire purpose of this guide.</div>
+
+<h2 id="fs">2. Fourier series — periodic signals</h2>
+<p>A <b>periodic</b> signal repeats forever with period \(T_0\) (fundamental frequency \(\omega_0=2\pi/T_0\)). The Fourier series says it's a sum of tones at the harmonics \(0, \omega_0, 2\omega_0, \dots\):</p>
+$$\underbrace{x(t)=\sum_{k=-\infty}^{\infty} a_k\,e^{jk\omega_0 t}}_{\text{synthesis: build the signal from tones}},\qquad \underbrace{a_k=\frac{1}{T_0}\int_{T_0} x(t)\,e^{-jk\omega_0 t}\,dt}_{\text{analysis: measure how much of each tone}}.$$
+<p>The \(a_k\) are the <b>Fourier coefficients</b> — "how much of harmonic \(k\)." \(a_0\) is the average (DC) value.</p>
+<div class="key"><b>Why the analysis formula extracts \(a_k\) (the trick worth understanding once).</b> The harmonics are <b>orthogonal</b>: \(\frac1{T_0}\int_{T_0} e^{jk\omega_0 t}e^{-jm\omega_0 t}dt\) equals \(1\) if \(k=m\) and \(0\) otherwise. So when you multiply \(x(t)\) by \(e^{-jk\omega_0 t}\) and integrate, every harmonic in the sum dies <i>except</i> the \(k\)-th, which survives as \(a_k\). It's like a sieve tuned to frequency \(k\omega_0\) — multiply by that frequency, integrate, and only that one coefficient passes through. (This same orthogonality trick is behind the FT, DTFS, and DFT analysis formulas.)</div>
+<p><b>Discrete-time Fourier series (DTFS)</b> — for a signal periodic over \(N\) samples (\(\Omega_0=2\pi/N\)):</p>
+$$x[n]=\sum_{k=\langle N\rangle} c_k\,e^{jk\Omega_0 n},\qquad c_k=\frac1N\sum_{k=\langle N\rangle} x[n]\,e^{-jk\Omega_0 n}.$$
+<p>The catch that's different from CT: the DTFS has exactly \(N\) distinct coefficients (it's periodic in \(k\) with period \(N\)), so a DT periodic signal reconstructs <b>exactly</b> from \(N\) terms — no infinite sum, no Gibbs overshoot. Sample-final P7c asks you to <i>state</i> the \(c_k\); that formula is the template.</p>
+<div class="key"><b>Filtering a periodic signal (the eigenfunction payoff).</b> Pass \(x(t)=\sum a_k e^{jk\omega_0 t}\) through a system: each tone comes out scaled by \(H(jk\omega_0)\), so \(y(t)=\sum a_k\,H(jk\omega_0)\,e^{jk\omega_0 t}\). The output coefficient is <b>(signal's amount) × (system's gain at that harmonic)</b>. This is where Fourier series and frequency response meet.</div>
+
+<h2 id="ft">3. The Fourier transform — and why it's the series with \(T_0\to\infty\)</h2>
+<p>Most real signals (a clap, a pulse) <b>don't repeat</b>, so the series — which needs a period — can't describe them directly. The transform fixes this. Here's where it comes from, so it isn't a formula from nowhere.</p>
+<div class="key"><b>Why the transform is the series stretched to infinity.</b> Take a non-repeating signal and <i>pretend</i> it repeats with period \(T_0\); then let \(T_0\to\infty\) so the repeats never come back. As \(T_0\) grows: the harmonic spacing \(\omega_0=2\pi/T_0\to 0\), so the discrete harmonic spikes <b>crowd together into a continuous curve</b>, and the sum \(\sum_k\) becomes an integral \(\int d\omega\). The coefficient \(a_k\) (which shrinks like \(1/T_0\)) is rescaled into \(X(\omega)=T_0 a_k\). The leftover \(\frac1{T_0}=\frac{\omega_0}{2\pi}\) becomes the \(\frac{1}{2\pi}\) in the inverse. <b>Same idea as the series — break into tones — just continuous because the signal stopped repeating.</b></div>
+$$X(\omega)=\int_{-\infty}^{\infty} x(t)\,e^{-j\omega t}\,dt\quad\text{(analysis)},\qquad x(t)=\frac{1}{2\pi}\int_{-\infty}^{\infty} X(\omega)\,e^{j\omega t}\,d\omega\quad\text{(synthesis)}.$$
+<p>\(X(\omega)\) is generally complex: \(|X(\omega)|\) is the magnitude spectrum (how much of each frequency), \(\angle X(\omega)\) the phase spectrum. <b>Watch the \(\frac1{2\pi}\):</b> it lives on the inverse, which is why it shows up in the multiplication property (§5) — a constant source of dropped factors.</p>
+<table>
+<tr><th></th><th>Fourier series</th><th>Fourier transform</th></tr>
+<tr><td>Signal</td><td>periodic (repeats)</td><td>aperiodic (one-shot)</td></tr>
+<tr><td>Frequencies</td><td>discrete spikes (harmonics)</td><td>continuous curve</td></tr>
+<tr><td>Spectrum object</td><td>coefficients \(a_k\)</td><td>function \(X(\omega)\)</td></tr>
+<tr><td>Build-up</td><td>\(\sum_k\) (sum)</td><td>\(\int d\omega\) (integral)</td></tr>
+</table>
+
+<h2 id="pairs">4. Transform pairs to know cold</h2>
+<table>
+<tr><th>\(x(t)\)</th><th>\(X(\omega)\)</th><th>Note</th></tr>
+<tr><td>\(\delta(t)\)</td><td>\(1\)</td><td>A spike has every frequency equally → flat spectrum.</td></tr>
+<tr><td>\(1\)</td><td>\(2\pi\,\delta(\omega)\)</td><td>A constant is "all DC" → one spike at \(\omega=0\).</td></tr>
+<tr><td>\(e^{-at}u(t),\ a>0\)</td><td>\(\dfrac{1}{a+j\omega}\)</td><td><b>The most-used pair.</b> Memorize it.</td></tr>
+<tr><td>\(t e^{-at}u(t)\)</td><td>\(\dfrac{1}{(a+j\omega)^2}\)</td><td>Repeated pole — appears in partial fractions.</td></tr>
+<tr><td>\(e^{-a|t|}\)</td><td>\(\dfrac{2a}{a^2+\omega^2}\)</td><td>Two-sided exponential (warm-up Q2).</td></tr>
+<tr><td>\(e^{j\omega_0 t}\)</td><td>\(2\pi\,\delta(\omega-\omega_0)\)</td><td>A pure tone is one frequency → one spike.</td></tr>
+<tr><td>\(\cos\omega_0 t\)</td><td>\(\pi[\delta(\omega-\omega_0)+\delta(\omega+\omega_0)]\)</td><td>Two spikes at \(\pm\omega_0\). The heart of every modulation problem.</td></tr>
+<tr><td>\(\operatorname{rect}\) (width \(\tau\))</td><td>\(\tau\,\operatorname{sinc}(\omega\tau/2)\)</td><td>Box ↔ sinc (and reverse, by duality).</td></tr>
+</table>
+<p class="small">DT analogues for later guides: \(\alpha^n u[n]\leftrightarrow \dfrac{1}{1-\alpha e^{-j\Omega}}\) (\(|\alpha|<1\)), and \(\cos\Omega_0 n\leftrightarrow \pi[\delta(\Omega-\Omega_0)+\delta(\Omega+\Omega_0)]\).</p>
+
+<h2 id="props">5. The properties table — and why each holds</h2>
+<p>The warm-up deck's first three questions are literally "verify these properties." So you should be able to <i>derive</i> the key ones, not just quote them. Each property is a <b>translation rule</b>: "do this in time ⟺ that happens in frequency."</p>
+<table>
+<tr><th>Property</th><th>Time</th><th>Frequency</th></tr>
+<tr><td>Linearity</td><td>\(a x_1+b x_2\)</td><td>\(aX_1+bX_2\)</td></tr>
+<tr><td><b>Time shift</b></td><td>\(x(t-t_0)\)</td><td>\(e^{-j\omega t_0}X(\omega)\)</td></tr>
+<tr><td><b>Modulation</b></td><td>\(x(t)e^{j\omega_0 t}\)</td><td>\(X(\omega-\omega_0)\)</td></tr>
+<tr><td><b>×cosine</b></td><td>\(x(t)\cos\omega_0 t\)</td><td>\(\tfrac12X(\omega-\omega_0)+\tfrac12X(\omega+\omega_0)\)</td></tr>
+<tr><td><b>Scaling</b></td><td>\(x(at)\)</td><td>\(\tfrac1{|a|}X(\omega/a)\)</td></tr>
+<tr><td><b>Duality</b></td><td>\(X(t)\)</td><td>\(2\pi x(-\omega)\)</td></tr>
+<tr><td><b>Differentiation</b></td><td>\(\tfrac{d^n x}{dt^n}\)</td><td>\((j\omega)^n X(\omega)\)</td></tr>
+<tr><td><b>Convolution</b></td><td>\(x*h\)</td><td>\(X\,H\)</td></tr>
+<tr><td><b>Multiplication</b></td><td>\(x\,w\)</td><td>\(\tfrac1{2\pi}X*W\)</td></tr>
+</table>
+<div class="key"><b>Why time-shift gives a phase factor (derive it once).</b> Plug \(x(t-t_0)\) into the definition and substitute \(\tau=t-t_0\):
+$$\int x(t-t_0)e^{-j\omega t}dt=\int x(\tau)e^{-j\omega(\tau+t_0)}d\tau=e^{-j\omega t_0}\underbrace{\int x(\tau)e^{-j\omega\tau}d\tau}_{X(\omega)}.$$
+The shift just pulls out a constant \(e^{-j\omega t_0}\). It changes only the <b>phase</b>, not the magnitude — which makes sense: delaying a signal doesn't change <i>which</i> frequencies are in it, only their timing.</div>
+<div class="key"><b>Why ×cosine splits into two half-copies.</b> Write \(\cos\omega_0 t=\tfrac12(e^{j\omega_0 t}+e^{-j\omega_0 t})\). By the modulation rule, \(e^{j\omega_0 t}\) shifts the spectrum right to \(+\omega_0\) and \(e^{-j\omega_0 t}\) shifts it left to \(-\omega_0\); the \(\tfrac12\) halves each. So you get two half-height copies at \(\pm\omega_0\). <b>This is the engine of all AM/sampling spectrum sketches (Guide 4):</b></div>
+<p style="text-align:center"><img src="modulation_split.png" alt="cosine modulation splits spectrum into two copies" style="max-width:100%;border:1px solid #ccc;border-radius:6px"></p>
+<div class="key"><b>Why duality exists.</b> The forward and inverse transforms are nearly identical (both "integrate against \(e^{\pm j(\cdot)t}\)") — they differ only by a \(\frac1{2\pi}\) and a sign. That near-symmetry means time and frequency play interchangeable roles, so any known pair works backwards: \(x(t)\leftrightarrow X(\omega)\) gives the free bonus pair \(X(t)\leftrightarrow 2\pi x(-\omega)\). It's a general rule (\(x,X\) are placeholders) — plug in any pair you know to get its mirror without integrating (e.g. rect↔sinc gives sinc↔rect).</div>
+<div class="trap"><h4>Traps</h4>
+<ul>
+<li><b>The \(\tfrac1{2\pi}\):</b> convolution-in-time → plain product; multiplication-in-time → product with a \(\tfrac1{2\pi}\). Mixing these up is the #1 error.</li>
+<li><b>Scaling:</b> \(x(at)\to\tfrac1{|a|}X(\omega/a)\). A <i>faster</i> signal (\(a>1\)) → <i>wider</i> spectrum. The \(|a|\) and the division both matter.</li>
+</ul></div>
+
+<h2 id="diffeq">6. Finding \(H(j\omega)\) from a differential equation</h2>
+<p>A flagship skill (warm-up FT Q1 &amp; Q2). A system is given as a differential equation relating input \(x\) and output \(y\); you want its frequency response.</p>
+<div class="key"><b>Why this works.</b> The differentiation property says \(\frac{d^n}{dt^n}\leftrightarrow(j\omega)^n\). So transforming a differential equation turns every derivative into a power of \(j\omega\) — the calculus becomes <b>algebra</b>. You then just solve for the ratio \(Y/X\). (Why is \(Y/X\) the frequency response? Because the convolution property gives \(Y=H\cdot X\), so \(H=Y/X\).)</div>
+<div class="recipe"><h4>Solving recipe — diff. eq. → \(H(j\omega)\)</h4>
+<ol>
+<li>Fourier-transform every term: \(\frac{d^n y}{dt^n}\to(j\omega)^nY\), \(x(t)\to X\), \(x*z\to X\cdot Z\).</li>
+<li>Collect \(Y\) on one side, \(X\) on the other.</li>
+<li>\(H(j\omega)=\dfrac{Y(\omega)}{X(\omega)}\) — a ratio of polynomials in \(j\omega\).</li>
+</ol>
+</div>
+<div class="example"><h4>Worked method (different numbers)</h4>
+<p>\(\dfrac{d^2y}{dt^2}+5\dfrac{dy}{dt}+6y=\dfrac{dx}{dt}+4x\). Transform:
+$$(j\omega)^2Y+5(j\omega)Y+6Y=(j\omega)X+4X \Rightarrow H(j\omega)=\frac{j\omega+4}{(j\omega+2)(j\omega+3)}.$$
+Reverse direction (given \(H\), find the ODE): cross-multiply \(Y\cdot D=X\cdot N\), then replace each \((j\omega)^n\) by \(\frac{d^n}{dt^n}\).</p>
+</div>
+
+<h2 id="partial">7. Inverting by partial fractions → \(h(t)\)</h2>
+<p>You have \(H(j\omega)\) as a ratio of polynomials; you want \(h(t)\), the impulse response in time. That means <b>inverse-transforming</b> \(H\).</p>
+<div class="key"><b>Why partial fractions?</b> A big messy fraction like \(\frac{j\omega+4}{(j\omega+2)(j\omega+3)}\) isn't in any transform table. But you <i>do</i> know one tiny pair: \(\frac{1}{a+j\omega}\leftrightarrow e^{-at}u(t)\). So the plan is to <b>break the big fraction into a sum of those little known pieces</b> (that's partial fractions), then invert each piece. It's like making change: express an unfamiliar amount using only coins you have in the table. The \(A,B\) you solve for are "how many of each coin."</div>
+<div class="recipe"><h4>Solving recipe — \(H(j\omega)\to h(t)\)</h4>
+<ol>
+<li><b>Factor the denominator</b> into \((j\omega+p_1)(j\omega+p_2)\dots\).</li>
+<li><b>Write</b> \(H=\dfrac{A}{j\omega+p_1}+\dfrac{B}{j\omega+p_2}+\dots\).</li>
+<li><b>Solve \(A,B\):</b> cover-up (multiply by a factor, set \(j\omega=-p\)) or match coefficients.</li>
+<li><b>Invert each term:</b> \(\dfrac{A}{j\omega+p}\to A e^{-pt}u(t)\).</li>
+</ol>
+</div>
+<div class="example"><h4>Worked method (continuing §6)</h4>
+<p>\(\dfrac{j\omega+4}{(j\omega+2)(j\omega+3)}=\dfrac{A}{j\omega+2}+\dfrac{B}{j\omega+3}\). Cover-up at \(j\omega=-2\): \(A=\frac{-2+4}{-2+3}=2\). At \(j\omega=-3\): \(B=\frac{-3+4}{-3+2}=-1\). So
+$$h(t)=2e^{-2t}u(t)-e^{-3t}u(t).$$
+Same structure as warm-up FT Q2 — your numbers differ.</p>
+</div>
+<div class="trap"><h4>Trap — improper &amp; repeated</h4>If the numerator's degree ≥ the denominator's, do polynomial division first (a leftover constant inverts to \(\delta(t)\)). For a repeated pole \((j\omega+p)^2\), include both \(\frac{A}{j\omega+p}\) and \(\frac{B}{(j\omega+p)^2}\), using \(\frac{1}{(j\omega+p)^2}\leftrightarrow te^{-pt}u(t)\).</div>
+
+<h2 id="dtft">8. The DTFT — the discrete version</h2>
+$$X(\Omega)=\sum_{n=-\infty}^{\infty} x[n]\,e^{-j\Omega n},\qquad x[n]=\frac{1}{2\pi}\int_{2\pi} X(\Omega)\,e^{j\Omega n}\,d\Omega.$$
+<div class="key"><b>Why \(X(\Omega)\) is \(2\pi\)-periodic</b> (the key difference from CT). Because \(n\) is an integer, \(e^{-j(\Omega+2\pi)n}=e^{-j\Omega n}e^{-j2\pi n}=e^{-j\Omega n}\) (since \(e^{-j2\pi n}=1\)). So shifting \(\Omega\) by \(2\pi\) changes nothing — discrete time forces a periodic frequency axis. That's why you only ever plot \(\Omega\in[-\pi,\pi]\). All the same properties (shift→phase, convolution→product) carry over. The frequency-response work in Guide 3 is DTFTs of \(h[n]\).</div>
+<div class="key"><b>Output to a sinusoid (warm-up FT discrete Q1).</b> If \(x[n]=\cos\Omega_0 n\) enters a system with response \(H(\Omega)\), the output is \(y[n]=|H(\Omega_0)|\cos(\Omega_0 n+\angle H(\Omega_0))\). You evaluate \(H\) only at \(\pm\Omega_0\) — a scary-looking convolution collapses to "plug in two numbers," <i>because</i> a sinusoid is an eigenfunction (it only gets scaled).</div>
+
+<h2 id="exam">9. Exam playbook</h2>
+<ul>
+<li><b>"Verify property X":</b> start from the definition integral, substitute, done (practice shift, ×cosine, duality).</li>
+<li><b>"Find the FT of this signal":</b> match to the nearest pair; split \(e^{-a|t|}\) into \(t>0\) and \(t<0\) halves and integrate (warm-up Q2).</li>
+<li><b>"Diff-eq ⇄ \(H(j\omega)\)":</b> \(\frac{d^n}{dt^n}\to(j\omega)^n\), solve the ratio; reverse by cross-multiplying.</li>
+<li><b>"Find \(h(t)\)":</b> factor → partial fractions → invert each \(\frac{1}{a+j\omega}\to e^{-at}u(t)\).</li>
+<li><b>"Output to a sinusoid / periodic input":</b> scale each tone by \(H\) at its frequency — no convolution.</li>
+<li>Carry the \(\frac1{2\pi}\) correctly in the multiplication property.</li>
+</ul>
+<p class="small">Now try: all the warm-up "Sample Questions – Fourier Transform" (the diff-eq→\(H\)→\(h\) chain especially), and the sample-final \(Y(j\omega)\) derivations.</p>
+
+<div class="nav" style="margin-top:30px"><a href="00_index.html">← Index</a> &nbsp;|&nbsp; <a href="03_frequency_response_filters.html">Next: Frequency Response &amp; Filters →</a></div>
+</body></html>

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CEN 354E — Final Exam Study Pack</title>
+<style>
+ body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;max-width:820px;margin:40px auto;padding:0 22px;color:#1a1a1a;line-height:1.6}
+ h1{font-size:1.9em;border-bottom:3px solid #2b6cb0;padding-bottom:8px}
+ h2{color:#2b6cb0;margin-top:1.6em}
+ a{color:#2b6cb0;text-decoration:none;font-weight:600}
+ a:hover{text-decoration:underline}
+ .card{border:1px solid #d8dee9;border-radius:10px;padding:16px 20px;margin:14px 0;background:#fafcff}
+ .tag{display:inline-block;background:#2b6cb0;color:#fff;font-size:.72em;padding:2px 9px;border-radius:12px;margin-left:8px;vertical-align:middle}
+ .hot{background:#c0392b}
+ .note{background:#fff8e1;border-left:4px solid #f0ad4e;padding:10px 14px;border-radius:4px;margin:14px 0}
+ ul{padding-left:20px}
+ .small{color:#666;font-size:.92em}
+</style>
+</head>
+<body>
+<h1>CEN 354E — Signals &amp; Systems · Final Exam Study Pack</h1>
+<p class="small">Built from your lecture slides, the lecturer's warm-up deck, and the sample finals. Topics are in lecture order, weighted toward what dominates the final. Every formula is rendered in proper math notation. <b>No answers to your sample-final or warm-up problems are included anywhere</b> — those are yours to solve once you finish a guide.</p>
+
+<div class="note"><b>How to use this pack.</b> Read a guide top to bottom — each one teaches from scratch up to "I can solve the exam problem." Then close it and try the matching problems from <code>warmup_questions_finals.pdf</code> and <code>sample_finals.pdf</code> from memory. The "Solving recipe" boxes are the exact procedures to reproduce in the exam. The "Traps" boxes are where points are lost.</p>
+
+<h2>The guides</h2>
+
+<div class="card">
+<a href="01_signals_systems_convolution.html">Guide 1 — Signals, Systems &amp; Convolution</a>
+<p class="small">Signal types &amp; transformations (shift/scale), basic functions (step, rect, tri, ramp, delta), the 5 system properties (linear / time-invariant / causal / stable / memoryless), impulse response, and convolution (CT integral &amp; DT sum). Foundation for everything else.</p>
+</div>
+
+<div class="card">
+<a href="02_fourier_series_transform.html">Guide 2 — Fourier Series &amp; Fourier Transform <span class="tag hot">heavy on final</span></a>
+<p class="small">Fourier series, the Fourier transform &amp; its synthesis/analysis formulas, the full properties table (shift, modulation, duality, convolution, differentiation), transform pairs, DTFT, and the master skill: finding \(H(j\omega)\) from a differential equation and inverting it with partial fractions.</p>
+</div>
+
+<div class="card">
+<a href="03_frequency_response_filters.html">Guide 3 — Frequency Response, Filters &amp; DFT <span class="tag hot">heavy on final</span></a>
+<p class="small">Frequency response \(H(\Omega)\), magnitude &amp; phase response, classifying a filter (LP/HP/BP/BS/notch/allpass), linear phase, FIR analysis from \(h[n]\), the difference-equation ⇄ impulse-response ⇄ frequency-response matching game, and the DFT.</p>
+</div>
+
+<div class="card">
+<a href="04_sampling_modulation.html">Guide 4 — Sampling, Aliasing &amp; Modulation <span class="tag hot">heavy on final</span></a>
+<p class="small">Impulse-train sampling, the spectrum of a sampled signal, the Sampling Theorem &amp; Nyquist rate, aliasing, reconstruction (LPF), amplitude modulation &amp; downconversion, and the sampling-rate constraints that appear all over your sample final.</p>
+</div>
+
+<div class="card">
+<a href="05_laplace_z_transform.html">Guide 5 — Laplace &amp; Z-Transform (ROC &amp; Stability) <span class="tag hot">heavy on final</span></a>
+<p class="small">Laplace &amp; Z transforms, transform pairs, the all-important ROC rules, causality &amp; stability tests, pole-zero diagrams, difference equations ⇄ \(H(z)\) ⇄ block diagrams, and computing system output by partial fractions. The biggest single block of points on the final.</p>
+</div>
+
+<div class="card">
+<a href="07_extras_from_slides.html">Guide 7 — Extras Found in the Slides <span class="tag">slide-verified</span></a>
+<p class="small">Smaller topics &amp; named results from a full visual read of all 13 weeks that weren't already in Guides 1–5: energy/power signals, even/odd decomposition, Dirichlet, Gibbs, Parseval, Hermitian symmetry, uncertainty principle, FFT/STFT/windows, 2D DFT image filtering, ZOH/FOH reconstruction, folding, decimation/interpolation, initial/final-value theorems, inverse-Z by long division, geometric pole-zero frequency response, and the "four types of Fourier transforms" master table.</p>
+</div>
+
+<div class="card">
+<a href="08_svd_pca.html">Guide 8 — SVD &amp; PCA (Week 12) <span class="tag">lower priority</span></a>
+<p class="small">The linear-algebra crossover week: Singular Value Decomposition, Principal Component Analysis, covariance/eigenvectors, low-rank &amp; image compression. Not in the warm-up or sample finals (so likely low-probability), but included so no topic is skipped.</p>
+</div>
+
+<div class="card">
+<a href="06_cheat_sheet.html">Master Cheat Sheet</a>
+<p class="small">Everything condensed onto one printable page: all transform pairs, every property, ROC rules, Nyquist, stability tests. Print this and bring it in your head.</p>
+</div>
+
+<h2>What the final actually tests (from the samples)</h2>
+<ul>
+<li><b>Sketch a spectrum</b> after modulation or sampling, labelling every frequency and amplitude.</li>
+<li><b>Find \(H(j\omega)\) / \(H(z)\)</b> from a differential or difference equation, then get \(h(t)\)/\(h[n]\) by partial fractions.</li>
+<li><b>ROC &amp; stability/causality</b> — pole-zero plot, decide stable/causal, pick the right ROC.</li>
+<li><b>Classify a filter</b> and match difference equation ⇄ impulse response ⇄ frequency response.</li>
+<li><b>Sampling rate</b> — smallest valid \(T\) / \(f_s\), reconstruct the signal.</li>
+<li><b>System properties</b> — is it linear / TI / causal / stable / memoryless (yes-no, ±1 each).</li>
+</ul>
+
+<script>
+window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['$$','$$']]}};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.min.js"></script>
+</body>
+</html>
